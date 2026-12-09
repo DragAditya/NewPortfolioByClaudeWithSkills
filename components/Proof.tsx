@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
 import { coins, type Coin } from "@/lib/content";
@@ -141,6 +141,8 @@ function shadowCanvas() {
 export default function Proof() {
   const section = useRef<HTMLElement>(null);
   const holder = useRef<HTMLDivElement>(null);
+  const ghosts = useRef<HTMLDivElement>(null);
+  const waveEl = useRef<HTMLSpanElement>(null);
   const [idx, setIdx] = useState(0);
   const [webgl, setWebgl] = useState(true);
   const api = useRef<{ goTo: (i: number) => void; step: (d: number) => void; toss: () => void }>({ goTo: () => {}, step: () => {}, toss: () => {} });
@@ -174,7 +176,24 @@ export default function Proof() {
     const cleanups: Array<() => void> = [];
     const still = reducedMotion();
     const shared = { target: 0, entry: still ? 1 : 0, toss: 0 };
+    // The coin's turn is a tween, not a chase: it eases in, crosses side-on
+    // at full speed (where the face swaps) and eases out. A new request
+    // mid-flight carries on from the current speed instead of restarting.
+    const motion = { p: 0 };
+    let kick = () => {};
     const N = coins.length;
+    const go = (to: number) => {
+      shared.target = to;
+      const dist = Math.abs(to - motion.p);
+      const busy = gsap.isTweening(motion);
+      gsap.to(motion, {
+        p: to,
+        duration: still ? 0 : Math.min(2, 1.1 + 0.22 * Math.max(0, dist - 1)),
+        ease: busy ? "power2.out" : "power2.inOut",
+        overwrite: true,
+      });
+      kick();
+    };
 
     // No pin: the coins never hold the page. They turn on their own while the
     // section is on screen, and the list, arrow keys and drag pick one.
@@ -183,10 +202,10 @@ export default function Proof() {
       const cur = Math.round(shared.target);
       let d = wrap(i - cur);
       if (d > N / 2) d -= N;
-      shared.target = cur + d;
+      go(cur + d);
     };
     api.current.step = (d: number) => {
-      shared.target = Math.round(shared.target) + d;
+      go(Math.round(shared.target) + d);
     };
     // The coin drops in, spinning, while the section rises into view.
     if (!still) {
@@ -348,7 +367,6 @@ export default function Proof() {
       scene.add(flash);
 
       const YAW = -0.42;
-      let p = shared.target;
       let drag = 0;
       let dragTarget = 0;
       let mx = 0;
@@ -362,11 +380,15 @@ export default function Proof() {
       const t0 = performance.now();
       let prev = t0;
 
+      // Start sharp; if this machine can't keep up, drop the resolution a notch.
+      let dprCap = 2;
+      let slow = 0;
+      let frames = 0;
       const size = () => {
         const r = host.getBoundingClientRect();
         const w = Math.max(1, r.width);
         const h = Math.max(1, r.height);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.position.z = w / h < 1 ? 12 / (w / h) : 12;
@@ -378,8 +400,19 @@ export default function Proof() {
         const t = (now - t0) / 1000;
         const dt = Math.min(0.05, (now - prev) / 1000);
         prev = now;
-        const ease = still ? 1 : 1 - Math.pow(0.0009, dt);
-        p += (shared.target - p) * ease;
+        const p = motion.p;
+        if (!still && dprCap > 1.25 && dt > 0) {
+          frames++;
+          slow += dt > 0.024 ? 1 : 0;
+          if (frames === 90) {
+            if (slow > 30) {
+              dprCap -= 0.5;
+              size();
+            }
+            frames = 0;
+            slow = 0;
+          }
+        }
         drag += (dragTarget - drag) * (1 - Math.pow(0.002, dt));
         px += (mx - px) * (1 - Math.pow(0.02, dt));
         py += (my - py) * (1 - Math.pow(0.02, dt));
@@ -409,7 +442,19 @@ export default function Proof() {
             m.roughnessMap = f.rough;
             m.bumpMap = f.bump;
           }
-          setIdx(shown);
+          const gs = ghosts.current?.children;
+          if (gs) for (let g = 0; g < gs.length; g++) gs[g].classList.toggle("on", g === shown);
+          if (!still && waveEl.current?.animate) {
+            waveEl.current.animate(
+              [
+                { transform: "scale(0.9)", opacity: 0.8 },
+                { transform: "scale(1.45)", opacity: 0 },
+              ],
+              { duration: 1100, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+            );
+          }
+          // The text follows in a low-priority render so the frame isn't held up.
+          startTransition(() => setIdx(shown));
           flashT = 1;
         }
         flashT = Math.max(0, flashT - dt * 1.6);
@@ -418,7 +463,7 @@ export default function Proof() {
         renderer.render(scene, camera);
         if (visible && !still) raf = requestAnimationFrame(render);
       };
-      const kick = () => {
+      kick = () => {
         if (!raf) raf = requestAnimationFrame(render);
       };
 
@@ -462,10 +507,10 @@ export default function Proof() {
         // A long enough drag flips to the next coin and stays there.
         const flips = Math.round(dragTarget / Math.PI);
         if (dragging && flips) {
-          shared.target += flips;
-          p += flips;
+          gsap.killTweensOf(motion);
+          motion.p += flips;
           drag -= flips * Math.PI;
-          api.current.step(0);
+          go(Math.round(shared.target) + flips);
         }
         dragging = false;
         dragTarget = 0;
@@ -491,6 +536,7 @@ export default function Proof() {
 
       cleanups.push(() => {
         cancelAnimationFrame(raf);
+        gsap.killTweensOf(motion);
         ro.disconnect();
         io.disconnect();
         canvas.removeEventListener("pointerdown", down);
@@ -600,10 +646,14 @@ export default function Proof() {
         </ol>
       </div>
       <div className="coin-stage" ref={holder} data-cursor="Drag to spin · click to toss">
-        <p className="ghost" aria-hidden="true" key={`g${idx}`}>
-          {c.big}
-          {c.sup && <sup>{c.sup}</sup>}
-        </p>
+        <div className="ghosts" ref={ghosts} aria-hidden="true">
+          {coins.map((g, i) => (
+            <p key={i} className={i === 0 ? "ghost on" : "ghost"}>
+              {g.big}
+              {g.sup && <sup>{g.sup}</sup>}
+            </p>
+          ))}
+        </div>
         <svg className="ring" viewBox="-100 -100 200 200" aria-hidden="true">
           <circle r="96" className="track" />
           {coins.map((_, i) => {
@@ -629,7 +679,7 @@ export default function Proof() {
             <circle cx="0" cy="-96" r="3.2" />
           </g>
         </svg>
-        <span className="wave" key={`w${idx}`} aria-hidden="true" />
+        <span className="wave" ref={waveEl} aria-hidden="true" />
         {!webgl && (
           <div className="coin-fallback" aria-hidden="true">
             <span>

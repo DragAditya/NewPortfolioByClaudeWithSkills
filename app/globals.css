@@ -1754,6 +1754,11 @@ button {
 .coin-stage canvas {
   z-index: 2;
 }
+.coin-stage .ghosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .coin-stage .ghost {
   position: absolute;
   inset: 0;
@@ -1766,20 +1771,21 @@ button {
   line-height: 1;
   color: var(--bone-2);
   white-space: nowrap;
-  pointer-events: none;
-  animation: ghost-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  opacity: 0;
+  transform: translateY(14%) scale(0.96);
+  transition: opacity 0.5s var(--ease-out), transform 0.5s var(--ease-out);
+  will-change: transform, opacity;
+}
+.coin-stage .ghost.on {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .coin-stage .ghost sup {
   align-self: center;
   translate: 0 -0.55em;
   font-size: 0.34em;
   letter-spacing: -0.02em;
-}
-@keyframes ghost-in {
-  from {
-    transform: translateY(18%) scale(0.96);
-    opacity: 0;
-  }
 }
 .coin-stage .ring {
   position: absolute;
@@ -1857,23 +1863,13 @@ button {
   top: 50%;
   width: 66cqmin;
   height: 66cqmin;
-  translate: -50% -50%;
+  margin: -33cqmin 0 0 -33cqmin;
   border-radius: 50%;
   border: 1.5px solid var(--accent);
   opacity: 0;
   z-index: 1;
   pointer-events: none;
-  animation: shock 1.1s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes shock {
-  from {
-    transform: scale(0.9);
-    opacity: 0.8;
-  }
-  to {
-    transform: scale(1.45);
-    opacity: 0;
-  }
+  will-change: transform, opacity;
 }
 .coin-stage .hint {
   z-index: 3;
@@ -1940,15 +1936,11 @@ button {
 .olist a:hover em {
   translate: 4px -4px;
 }
-.olist a,
-.edu div,
-.stack div {
+.olist a {
   transition: opacity 0.35s var(--ease-out), color 0.2s var(--ease-out);
 }
 @media (hover: hover) {
-  .olist:hover a:not(:hover),
-  .stack:hover div:not(:hover),
-  .edu:hover div:not(:hover) {
+  .olist:hover a:not(:hover) {
     opacity: 0.4;
   }
 }
@@ -2028,4 +2020,402 @@ button {
 }
 .hero h1 {
   will-change: transform;
+}
+
+/* ------------------------------------------------------------------
+   Education timeline + stack chips (Background.tsx)
+   Hidden states apply only once JS has added .anim, so the markup is
+   readable without scripts and with reduced motion.
+------------------------------------------------------------------- */
+.bgx {
+  display: contents;
+}
+.edu2 .track {
+  position: relative;
+  height: 74px;
+  margin-bottom: var(--s5);
+}
+.edu2 .rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  height: 1px;
+  background: var(--line-2);
+  transform-origin: left;
+}
+.edu2 .yr {
+  position: absolute;
+  top: 52px;
+  font-size: 11px;
+  color: var(--muted);
+  translate: -50% 0;
+}
+.edu2 .yr:first-of-type {
+  translate: 0 0;
+}
+.edu2 .yr:last-of-type {
+  translate: -100% 0;
+}
+.edu2 .yr::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  width: 1px;
+  height: 7px;
+  background: var(--line-2);
+}
+.edu2 .yr:first-of-type::before {
+  left: 0;
+}
+.edu2 .yr:last-of-type::before {
+  left: auto;
+  right: 0;
+}
+.edu2 .seg {
+  position: absolute;
+  top: 34px;
+  height: 13px;
+  border-radius: 7px;
+  background: #1f1f25;
+  border: 1px solid #34343c;
+  transform-origin: left;
+  transition: background 0.3s, border-color 0.3s;
+}
+.edu2 .seg.s1 {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.edu2 .seg b {
+  position: absolute;
+  left: 0;
+  bottom: 22px;
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--fg);
+}
+.edu2 .seg + .seg {
+  margin-left: 3px;
+}
+.edu2 .now {
+  position: absolute;
+  top: 26px;
+  width: 0;
+  height: 30px;
+}
+.edu2 .now i {
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+.edu2 .now i::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  border: 1px solid var(--cream);
+  animation: now-ping 2.2s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+@keyframes now-ping {
+  from { transform: scale(1); opacity: 0.8; }
+  to { transform: scale(3.2); opacity: 0; }
+}
+.edu2 .now em {
+  position: absolute;
+  left: 0;
+  top: -18px;
+  translate: -50% 0;
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cream);
+}
+.edu2 .cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+.edu2 .card {
+  position: relative;
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-2);
+  overflow: hidden;
+  transition: border-color 0.4s var(--ease-out), translate 0.5s var(--ease-out);
+}
+.edu2 .card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) {
+  .edu2 .card:hover {
+    border-color: #34343c;
+    translate: 0 -4px;
+  }
+  .edu2 .card:hover::before {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}
+.edu2 .card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s2);
+}
+.edu2 .card strong {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.edu2 .card header .mono {
+  font-size: 12px;
+  color: var(--muted);
+}
+.edu2 .where {
+  margin-top: var(--s1);
+  color: var(--fg);
+}
+.edu2 .what {
+  margin-top: 4px;
+  color: #b6b4af;
+  line-height: 1.55;
+}
+.edu2 .meter {
+  margin-top: var(--s4);
+}
+.edu2 .num {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.edu2 .num .big {
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.edu2 .num .mono {
+  font-size: 11px;
+  color: var(--muted);
+}
+.edu2 .bar {
+  position: relative;
+  margin-top: var(--s2);
+  height: 6px;
+  border-radius: 3px;
+  background: #222228;
+  overflow: hidden;
+}
+.edu2 .bar i {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(var(--w));
+  transform-origin: left;
+}
+.edu2 .bar b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--bg-2);
+}
+
+/* stack */
+.stack2 dl {
+  border-top: 1px solid var(--line);
+}
+.stack2 .grp {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) 3fr;
+  gap: var(--s3);
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+}
+.stack2 dt {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding-top: 9px;
+}
+.stack2 dt span {
+  color: #55545a;
+}
+.stack2 dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stack2 .chip {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: #c9c6c0;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.3;
+  cursor: default;
+  transition: color 0.25s var(--ease-out), border-color 0.25s var(--ease-out),
+    background 0.25s var(--ease-out), translate 0.35s var(--ease-out), opacity 0.3s;
+}
+.stack2 .chip sup {
+  font-size: 9px;
+  line-height: 1;
+  color: var(--muted);
+  translate: 0 1px;
+  transition: color 0.25s;
+}
+.stack2 .chip.used {
+  color: var(--fg);
+}
+.stack2 .chip.hot,
+.stack2 .chip:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  translate: 0 -2px;
+  outline: none;
+}
+.stack2 .chip.hot sup {
+  color: var(--accent-ink);
+}
+@media (hover: hover) {
+  .stack2 dl:has(.chip.hot) .chip:not(.hot) {
+    opacity: 0.45;
+  }
+}
+.stack2 .note {
+  margin-top: var(--s3);
+  min-height: 1.6em;
+  font-size: 12px;
+  color: var(--muted);
+}
+.stack2 .note .k {
+  color: var(--fg);
+}
+.stack2 .note .p {
+  color: var(--cream);
+}
+
+/* entrances (only with JS + motion allowed) */
+.bgx.anim .edu2 .rule,
+.bgx.anim .edu2 .seg {
+  transform: scaleX(0);
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.bgx.anim .edu2 .seg.s1 {
+  transition-delay: 0.35s;
+}
+.bgx.anim .edu2 .yr,
+.bgx.anim .edu2 .now,
+.bgx.anim .edu2 .seg b {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out) 0.5s;
+}
+.bgx.anim .edu2 .now {
+  transition-delay: 1.1s;
+}
+.bgx.anim .edu2 .card {
+  opacity: 0;
+  translate: 0 36px;
+  transition: opacity 0.9s var(--ease-out), translate 1s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.4s var(--ease-out);
+  transition-delay: calc(0.25s + var(--i) * 0.12s), calc(0.25s + var(--i) * 0.12s), 0s;
+}
+.bgx.anim .edu2 .bar i {
+  transform: scaleX(0);
+  transition: transform 1.4s cubic-bezier(0.16, 1, 0.3, 1) calc(0.45s + var(--i, 0) * 0.12s);
+}
+.bgx.anim .edu2.in .rule,
+.bgx.anim .edu2.in .seg,
+.bgx.anim .edu2.in .bar i {
+  transform: scaleX(var(--w, 1));
+}
+.bgx.anim .edu2.in .yr,
+.bgx.anim .edu2.in .now,
+.bgx.anim .edu2.in .seg b {
+  opacity: 1;
+}
+.bgx.anim .edu2.in .card {
+  opacity: 1;
+  translate: 0 0;
+}
+.bgx.anim .edu2.in .card:hover {
+  transition-delay: 0s;
+}
+@media (hover: hover) {
+  .bgx.anim .edu2.in .card:hover {
+    translate: 0 -4px;
+  }
+}
+.bgx.anim .stack2 .grp {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--g) * 0.08s);
+}
+.bgx.anim .stack2 .chip {
+  opacity: 0;
+  translate: 0 14px;
+}
+.bgx.anim .stack2.in .grp {
+  clip-path: inset(0 0 0 0);
+}
+.bgx.anim .stack2.in .chip {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: calc(0.2s + var(--c) * 0.03s);
+}
+.bgx.anim .stack2.in .chip.hot {
+  translate: 0 -2px;
+  transition-delay: 0s;
+}
+.bgx.anim .stack2.in .chip:not(.hot) {
+  transition-property: color, border-color, background, translate, opacity;
+}
+
+@media (max-width: 680px) {
+  .edu2 .cards {
+    grid-template-columns: 1fr;
+  }
+  .stack2 .grp {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .stack2 dt {
+    padding-top: 0;
+  }
+  .edu2 .yr {
+    font-size: 10px;
+  }
+}
+.bgx.anim .stack2.in.done .chip,
+.bgx.anim .edu2.in.done .card {
+  transition-delay: 0s;
 }

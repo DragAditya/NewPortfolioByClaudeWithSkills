@@ -191,24 +191,6 @@ export default function Hero() {
       base.height = H * dpr;
       frameNo = 0;
 
-      // Mask for the name.
-      const [m, mx] = layer();
-      const size = W < 700 ? W * 0.245 : Math.min(W * 0.205, H * 0.42);
-      mx.font = `900 ${size}px ${sans}`;
-      mx.textAlign = "center";
-      mx.textBaseline = "middle";
-      mx.fillText("ADITYA", W / 2 - (W < 700 ? 0 : 10), H * 0.44);
-      const md = mx.getImageData(0, 0, W * dpr, H * dpr).data;
-      const inName = (px: number, py: number) => md[((Math.floor(py * dpr) * W * dpr + Math.floor(px * dpr)) << 2) + 3] > 110;
-      void m;
-
-      let dx: CanvasRenderingContext2D;
-      let lx: CanvasRenderingContext2D;
-      let bx: CanvasRenderingContext2D;
-      [dim, dx] = layer();
-      [lit, lx] = layer();
-      [blue, bx] = layer();
-
       const small = W < 700;
       fs = small ? 9 : 11;
       cw = fs * 0.6;
@@ -217,9 +199,51 @@ export default function Hero() {
       const y0 = small ? 110 : 150;
       gx0 = x0;
       gy0 = y0;
+
+      // Fit the name into the room between the nav and the headline, at any
+      // screen size: as wide as the screen allows, never taller than the gap.
+      const cr = canvas.getBoundingClientRect();
+      const copyTop = Math.min(H - 40, h1.getBoundingClientRect().top - cr.top);
+      const top = 24 + Math.min(small ? 84 : 104, H * 0.14);
+      const bottom = Math.max(top + 60, copyTop - (small ? 28 : 44));
+      const avail = bottom - top;
+      const [m, mx] = layer();
+      mx.font = `900 100px ${sans}`;
+      const probe = mx.measureText("ADITYA");
+      const capK = (probe.actualBoundingBoxAscent + probe.actualBoundingBoxDescent) / 100 || 0.72;
+      const ascK = probe.actualBoundingBoxAscent / 100 || 0.72;
+      const wK = probe.width / 100;
+      // The canvas bleeds 24px past the hero on every side for the parallax,
+      // so fit the name to the part you can actually see.
+      const seen = W - 48;
+      const size = Math.min((seen * (small ? 0.88 : 0.8)) / wK, (avail * 0.82) / capK);
+      const capH = size * capK;
+      const nw = size * wK;
+      const cy = top + avail / 2;
+      const nx = W / 2 - nw / 2 - (small ? 0 : 10);
       mx.font = `900 ${size}px ${sans}`;
-      const nw = mx.measureText("ADITYA").width;
-      nameBox = [W / 2 - nw / 2 - (W < 700 ? 0 : 10), H * 0.44 - size * 0.42, nw, size * 0.84];
+      mx.textAlign = "left";
+      mx.textBaseline = "alphabetic";
+      mx.fillText("ADITYA", nx, cy - capH / 2 + size * ascK);
+      const md = mx.getImageData(0, 0, W * dpr, H * dpr).data;
+      const inName = (px: number, py: number) =>
+        px >= 0 && py >= 0 && px < W && py < H && md[((Math.floor(py * dpr) * W * dpr + Math.floor(px * dpr)) << 2) + 3] > 110;
+      void m;
+      nameBox = [nx, cy - capH / 2, nw, capH];
+
+      let dx: CanvasRenderingContext2D;
+      let lx: CanvasRenderingContext2D;
+      let bx: CanvasRenderingContext2D;
+      [dim, dx] = layer();
+      [lit, lx] = layer();
+      [blue, bx] = layer();
+
+      // The name needs about 18 rows of code to read as letters. When the
+      // page grid is too coarse for that (phones, tablets), the name gets its
+      // own finer grid of code and the page grid leaves a hole for it.
+      const ROWS = 18;
+      const nfs = Math.min(fs, capH / ROWS / 1.14);
+      const fine = nfs < fs - 0.5;
       let li = 0;
       let row = 0;
       for (let y = y0; y < H; y += lh, row++) {
@@ -234,8 +258,9 @@ export default function Hero() {
         for (let X = x0; X < W; X += cw, k++) {
           let ch = line[k] ?? " ";
           const cx = X + cw / 2;
-          const cy = y + lh / 2;
-          const nm = inName(cx, cy);
+          const cy2 = y + lh / 2;
+          const nm = inName(cx, cy2);
+          if (nm && fine) continue;
           if (nm && ch === " ") ch = "#";
           if (ch === " ") continue;
           const weight = nm ? 700 : 400;
@@ -248,12 +273,33 @@ export default function Hero() {
           bx.fillText(ch, X, y + fs * 0.86);
         }
       }
-      // Keep the copy areas calm so the text over them stays readable.
+      if (fine) {
+        const ncw = nfs * 0.6;
+        const nlh = nfs * 1.14;
+        dx.font = lx.font = bx.font = `700 ${nfs}px ${mono}`;
+        dx.fillStyle = lx.fillStyle = "rgba(236,233,227,1)";
+        bx.fillStyle = "rgb(110,134,255)";
+        for (let y = nameBox[1] - nlh; y < nameBox[1] + capH + nlh; y += nlh) {
+          let line = CODE_LINES[li++ % CODE_LINES.length].trim();
+          while (line.length < 600) line += " " + CODE_LINES[li++ % CODE_LINES.length].trim();
+          let k = 0;
+          for (let X = nx - ncw; X < nx + nw + ncw; X += ncw, k++) {
+            if (!inName(X + ncw / 2, y + nlh / 2)) continue;
+            let ch = line[k] ?? "#";
+            if (ch === " ") ch = "#";
+            dx.fillText(ch, X, y + nfs * 0.86);
+            lx.fillText(ch, X, y + nfs * 0.86);
+            bx.fillText(ch, X, y + nfs * 0.86);
+          }
+        }
+      }
+      // Keep the copy area calm so the text over it stays readable.
+      const calm = Math.max(0, copyTop - 16);
       for (const [c, x] of [[lit, lx], [blue, bx]] as const) {
         void c;
         x.globalCompositeOperation = "destination-out";
         x.fillStyle = "rgba(0,0,0,0.85)";
-        x.fillRect(0, H - (small ? 230 : 200), Math.min(W, 720), small ? 230 : 200);
+        x.fillRect(0, calm, Math.min(W, 720), H - calm);
         x.globalCompositeOperation = "source-over";
       }
     };

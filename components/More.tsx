@@ -1,4 +1,5 @@
-import { moreProjects, stack } from "@/lib/content";
+import { moreProjects } from "@/lib/content";
+import Background from "@/components/Background";
 
 export default function More() {
   return (
@@ -27,36 +28,7 @@ export default function More() {
         </ul>
       </div>
 
-      <p className="label mono" data-rise>Education</p>
-      <div className="body edu" data-stagger>
-        <div>
-          <strong>MCA</strong>
-          <span>RCPET&apos;s IMRD, Shirpur. Data structures, databases, software engineering and cloud computing.</span>
-          <span className="mono">2025 – 2027 · CGPA 9.23 (first year)</span>
-        </div>
-        <div>
-          <strong>BCA</strong>
-          <span>Pratap College (Autonomous), Jalgaon.</span>
-          <span className="mono">2022 – 2025 · CGPA 8.93</span>
-        </div>
-      </div>
-
-      <p className="label mono" data-rise>What I work with</p>
-      <dl className="body stack" data-stagger>
-        {stack.map((s) => (
-          <div key={s.k}>
-            <dt>{s.k}</dt>
-            <dd>
-              {s.v.split(", ").map((t, i, all) => (
-                <span key={t} className="tk">
-                  <span>{t}</span>
-                  {i < all.length - 1 ? ", " : ""}
-                </span>
-              ))}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Background />
     </section>
   );
 }
