@@ -82,7 +82,7 @@ export default function Hero() {
     if (!el || !canvas || reducedMotion()) return;
     const ctx = gsap.context(() => {
       gsap.set(el.querySelectorAll(".w > span, [data-hero-in]"), { yPercent: 110 });
-      const tl = gsap.timeline({ delay: 0.9, defaults: { ease: "power4.out" } });
+      const tl = gsap.timeline({ delay: 0.75, defaults: { ease: "power4.out" } });
       tl.to(el.querySelectorAll("[data-hero-in]"), { yPercent: 0, duration: 1, stagger: 0.08 })
         .to(el.querySelectorAll(".w > span"), { yPercent: 0, duration: 1.1, stagger: 0.035 }, 0.1);
 
@@ -151,6 +151,18 @@ export default function Hero() {
     let dim: HTMLCanvasElement;
     let lit: HTMLCanvasElement;
     let blue: HTMLCanvasElement;
+    // The name sits on its own layer while the page loads, so it can light up
+    // last; once it has, it is baked into the dim layer like everything else.
+    let nameL: HTMLCanvasElement;
+    let nameBaked = false;
+    const bakeName = () => {
+      const d = dim.getContext("2d")!;
+      d.save();
+      d.setTransform(1, 0, 0, 1, 0, 0);
+      d.drawImage(nameL, 0, 0);
+      d.restore();
+      nameBaked = true;
+    };
     const scratch = document.createElement("canvas");
     // The slow glows change so little per frame that they are redrawn into
     // this cached base only every few frames; each frame just copies it.
@@ -237,6 +249,8 @@ export default function Hero() {
       [dim, dx] = layer();
       [lit, lx] = layer();
       [blue, bx] = layer();
+      let nx2: CanvasRenderingContext2D;
+      [nameL, nx2] = layer();
 
       // The name needs about 18 rows of code to read as letters. When the
       // page grid is too coarse for that (phones, tablets), the name gets its
@@ -265,8 +279,18 @@ export default function Hero() {
           if (ch === " ") continue;
           const weight = nm ? 700 : 400;
           dx.font = lx.font = bx.font = `${weight} ${fs}px ${mono}`;
-          dx.fillStyle = nm ? "rgba(236,233,227,1)" : "rgba(236,233,227,0.075)";
-          dx.fillText(ch, X, y + fs * 0.86);
+          if (nm) {
+            nx2.font = dx.font;
+            nx2.fillStyle = "rgba(236,233,227,1)";
+            nx2.fillText(ch, X, y + fs * 0.86);
+            // Underneath, the same code at page brightness, so the name
+            // doesn't show as a gap before it lights up.
+            dx.fillStyle = "rgba(236,233,227,0.075)";
+            dx.fillText(ch, X, y + fs * 0.86);
+          } else {
+            dx.fillStyle = "rgba(236,233,227,0.075)";
+            dx.fillText(ch, X, y + fs * 0.86);
+          }
           lx.fillStyle = nm ? "rgba(236,233,227,1)" : "rgba(236,233,227,0.62)";
           lx.fillText(ch, X, y + fs * 0.86);
           bx.fillStyle = "rgb(110,134,255)";
@@ -276,8 +300,9 @@ export default function Hero() {
       if (fine) {
         const ncw = nfs * 0.6;
         const nlh = nfs * 1.14;
-        dx.font = lx.font = bx.font = `700 ${nfs}px ${mono}`;
-        dx.fillStyle = lx.fillStyle = "rgba(236,233,227,1)";
+        nx2.font = dx.font = lx.font = bx.font = `700 ${nfs}px ${mono}`;
+        nx2.fillStyle = lx.fillStyle = "rgba(236,233,227,1)";
+        dx.fillStyle = "rgba(236,233,227,0.075)";
         bx.fillStyle = "rgb(110,134,255)";
         for (let y = nameBox[1] - nlh; y < nameBox[1] + capH + nlh; y += nlh) {
           let line = CODE_LINES[li++ % CODE_LINES.length].trim();
@@ -287,12 +312,14 @@ export default function Hero() {
             if (!inName(X + ncw / 2, y + nlh / 2)) continue;
             let ch = line[k] ?? "#";
             if (ch === " ") ch = "#";
+            nx2.fillText(ch, X, y + nfs * 0.86);
             dx.fillText(ch, X, y + nfs * 0.86);
             lx.fillText(ch, X, y + nfs * 0.86);
             bx.fillText(ch, X, y + nfs * 0.86);
           }
         }
       }
+      if (nameBaked) bakeName();
       // Keep the copy area calm so the text over it stays readable.
       const calm = Math.max(0, copyTop - 16);
       for (const [c, x] of [[lit, lx], [blue, bx]] as const) {
@@ -398,8 +425,18 @@ export default function Hero() {
       const t = (now - t0) / 1000;
       const dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
       prev = now;
-      const intro = still ? 1 : Math.min(1, t / 1.5);
-      const scanY = H * (intro < 1 ? 1 - Math.pow(1 - intro, 3) : 1);
+      // Opening: the code prints top to bottom, a line at a time, in 0.6s;
+      // then the name lights up, and only then do the glows come in.
+      const PRINT = 0.6;
+      const LIGHT = 0.55;
+      const tp = still ? 1 : Math.min(1, t / PRINT);
+      const tn = still ? 1 : Math.min(1, Math.max(0, (t - PRINT) / LIGHT));
+      const nameA = tn < 0.5 ? 4 * tn * tn * tn : 1 - Math.pow(-2 * tn + 2, 3) / 2;
+      const intro = tn;
+      const rows = Math.ceil((H - gy0) / lh);
+      const printed = tp >= 1 ? rows : Math.floor((1 - (1 - tp) * (1 - tp)) * rows);
+      const scanY = tp >= 1 ? H : gy0 + printed * lh;
+      if (!nameBaked && tn >= 1) bakeName();
       if (frameNo++ % 4 === 0 || intro < 1) {
         // Slow drifting light over the code.
         const glows = [
@@ -411,22 +448,24 @@ export default function Hero() {
         bctx.clearRect(0, 0, base.width, base.height);
         const sy = Math.round(scanY * dpr);
         if (sy > 0) bctx.drawImage(dim, 0, 0, dim.width, Math.min(sy, dim.height), 0, 0, dim.width, Math.min(sy, dim.height));
-        for (const [gx, gy, gr] of glows) mask(lit, [gx - gr, gy - gr, gr * 2, gr * 2], (x) => blob(x, gx, gy, gr, 0.32), bctx);
+        if (!nameBaked && nameA > 0) {
+          bctx.globalAlpha = nameA;
+          bctx.drawImage(nameL, 0, 0);
+          bctx.globalAlpha = 1;
+        }
+        if (nameA > 0) for (const [gx, gy, gr] of glows) mask(lit, [gx - gr, gy - gr, gr * 2, gr * 2], (x) => blob(x, gx, gy, gr, 0.32 * nameA), bctx);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = "copy";
       ctx.drawImage(base, 0, 0);
       ctx.globalCompositeOperation = "source-over";
 
-      // The opening scan: a blue line runs down and leaves the code behind it.
-      if (intro < 1) {
-        queue(blueQ, [0, scanY - 90, W, 100], (x) => {
-          const g = x.createLinearGradient(0, scanY - 90, 0, scanY + 10);
-          g.addColorStop(0, "rgba(255,255,255,0)");
-          g.addColorStop(0.9, "rgba(255,255,255,1)");
-          g.addColorStop(1, "rgba(255,255,255,0)");
-          x.fillStyle = g;
-          x.fillRect(0, scanY - 90, W, 100);
+      // The line being printed shows in blue, like a terminal cursor row.
+      if (tp < 1 && printed > 0) {
+        const ly = gy0 + (printed - 1) * lh;
+        queue(blueQ, [0, ly, W, lh], (x) => {
+          x.fillStyle = "#fff";
+          x.fillRect(0, ly, W, lh);
         });
       }
 
