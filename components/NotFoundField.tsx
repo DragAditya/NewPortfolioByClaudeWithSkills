@@ -37,8 +37,8 @@ export default function NotFoundField() {
 
     const layer = () => {
       const c = document.createElement("canvas");
-      c.width = W * dpr;
-      c.height = H * dpr;
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
       const x = c.getContext("2d")!;
       x.scale(dpr, dpr);
       return [c, x] as const;
@@ -49,8 +49,8 @@ export default function NotFoundField() {
       W = Math.max(1, Math.round(r.width));
       H = Math.max(1, Math.round(r.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = scratch.width = W * dpr;
-      canvas.height = scratch.height = H * dpr;
+      canvas.width = scratch.width = Math.round(W * dpr);
+      canvas.height = scratch.height = Math.round(H * dpr);
 
       const small = W < 700;
       const fs = small ? 9 : 11;
@@ -70,9 +70,15 @@ export default function NotFoundField() {
       const ny = H * (small ? 0.36 : 0.4) - capH / 2;
       mx.font = `900 ${size}px ${sans}`;
       mx.fillText("404", nx, ny + size * ascK);
-      const md = mx.getImageData(0, 0, W * dpr, H * dpr).data;
+      // Read the mask back at its real pixel size. dpr can be fractional
+      // (1.5 on phones), so W * dpr is not always a whole number.
+      const mW = mx.canvas.width;
+      const mH = mx.canvas.height;
+      const md = mx.getImageData(0, 0, mW, mH).data;
+      const at = (x: number, y: number) =>
+        md[((Math.min(mH - 1, Math.floor(y * dpr)) * mW + Math.min(mW - 1, Math.floor(x * dpr))) << 2) + 3];
       const inside = (x: number, y: number) =>
-        x >= 0 && y >= 0 && x < W && y < H && md[((Math.floor(y * dpr) * W * dpr + Math.floor(x * dpr)) << 2) + 3] > 110;
+        x >= 0 && y >= 0 && x < W && y < H && at(x, y) > 110;
 
       let dx: CanvasRenderingContext2D;
       let lx: CanvasRenderingContext2D;

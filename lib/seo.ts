@@ -2,7 +2,7 @@ import { coins, moreProjects, person, projects, stack } from "@/lib/content";
 
 // One place for the site's public address. Set NEXT_PUBLIC_SITE_URL when the
 // domain changes; every canonical link, sitemap and preview card follows it.
-export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://dragadi.art").replace(/\/$/, "");
+export const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://dragadi.is-a.dev").replace(/\/$/, "");
 
 export const DESCRIPTION =
   "Aditya Wagh is a software developer from Jalgaon, India, open to SDE roles and internships. He builds desktop apps, real-time tools and full-stack products: Notchly, FitOS, PeerLock, Movement and AskMyDocs.";

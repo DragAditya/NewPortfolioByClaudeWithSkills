@@ -23,7 +23,7 @@ npm run build    # static site in ./out
 
 1. Open https://render.com/deploy?repo=https://github.com/DragAditya/NewPortfolioByClaudeWithSkills and sign in with GitHub.
 2. Check the service name, then click **Deploy Blueprint**.
-3. If Render gives the site a different URL than `aditya-wagh-portfolio.onrender.com`, set `NEXT_PUBLIC_SITE_URL` to the real one under the service's **Environment** tab and redeploy. Do the same when you add a custom domain.
+3. The site address is set to `https://dragadi.is-a.dev`. If it moves, set `NEXT_PUBLIC_SITE_URL` to the real one under the service's **Environment** tab and redeploy. Do the same when you add a custom domain.
 
 Every push to `claude/amazing-volta-sqam6i` redeploys automatically.
 

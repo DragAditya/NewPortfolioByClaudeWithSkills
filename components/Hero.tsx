@@ -184,8 +184,8 @@ export default function Hero() {
 
     const layer = () => {
       const c = document.createElement("canvas");
-      c.width = W * dpr;
-      c.height = H * dpr;
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
       const x = c.getContext("2d")!;
       x.scale(dpr, dpr);
       return [c, x] as const;
@@ -196,12 +196,8 @@ export default function Hero() {
       W = Math.max(1, Math.round(rect.width));
       H = Math.max(1, Math.round(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-      scratch.width = W * dpr;
-      scratch.height = H * dpr;
-      base.width = W * dpr;
-      base.height = H * dpr;
+      canvas.width = scratch.width = base.width = Math.round(W * dpr);
+      canvas.height = scratch.height = base.height = Math.round(H * dpr);
       frameNo = 0;
 
       const small = W < 700;
@@ -238,9 +234,15 @@ export default function Hero() {
       mx.textAlign = "left";
       mx.textBaseline = "alphabetic";
       mx.fillText("ADITYA", nx, cy - capH / 2 + size * ascK);
-      const md = mx.getImageData(0, 0, W * dpr, H * dpr).data;
+      // Read the mask back at its real pixel size. dpr can be fractional
+      // (1.5 on phones), so W * dpr is not always a whole number.
+      const mW = mx.canvas.width;
+      const mH = mx.canvas.height;
+      const md = mx.getImageData(0, 0, mW, mH).data;
+      const at = (x: number, y: number) =>
+        md[((Math.min(mH - 1, Math.floor(y * dpr)) * mW + Math.min(mW - 1, Math.floor(x * dpr))) << 2) + 3];
       const inName = (px: number, py: number) =>
-        px >= 0 && py >= 0 && px < W && py < H && md[((Math.floor(py * dpr) * W * dpr + Math.floor(px * dpr)) << 2) + 3] > 110;
+        px >= 0 && py >= 0 && px < W && py < H && at(px, py) > 110;
       void m;
       nameBox = [nx, cy - capH / 2, nw, capH];
 

@@ -166,7 +166,15 @@ export default function Proof() {
   const running = auto && onScreen && !hold;
   useEffect(() => {
     if (!running) return;
-    const id = window.setTimeout(() => api.current.step(1), TURN_MS);
+    // On phones, never flip mid-swipe: wait until the finger lets go, so the
+    // 3D turn doesn't compete with scrolling for the same frames.
+    const phone = lowPower();
+    let id = 0;
+    const turn = () => {
+      if (phone && scrolling()) id = window.setTimeout(turn, 160);
+      else api.current.step(1);
+    };
+    id = window.setTimeout(turn, TURN_MS);
     return () => window.clearTimeout(id);
   }, [idx, running]);
 

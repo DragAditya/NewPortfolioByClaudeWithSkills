@@ -15,7 +15,7 @@ services:
       # preview card. Change it if Render gives the site a different URL,
       # or when a custom domain is added, then redeploy.
       - key: NEXT_PUBLIC_SITE_URL
-        value: https://aditya-wagh-portfolio.onrender.com
+        value: https://dragadi.is-a.dev
     headers:
       - path: /*
         name: Content-Security-Policy

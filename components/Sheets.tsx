@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { reducedMotion } from "@/lib/motion";
+import { lowPower, reducedMotion } from "@/lib/motion";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,6 +15,8 @@ gsap.registerPlugin(ScrollTrigger);
 export default function Sheets() {
   useEffect(() => {
     if (reducedMotion()) return;
+    // Phones, tablets and weak machines: plain scrolling, nothing scrubbed.
+    if (lowPower() || window.innerWidth < 900) return;
     const ctx = gsap.context(() => {
       const pairs: Array<{ back: string; sheet: string; edge: string }> = [
         { back: ".hero", sheet: "#work", edge: ".work-intro" },
