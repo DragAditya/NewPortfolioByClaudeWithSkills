@@ -32,3 +32,13 @@ Every push to `claude/amazing-volta-sqam6i` redeploys automatically.
 - With "reduce motion" turned on, there's no smooth scrolling and no pinning, and every section shows its final state.
 - Below 1100px wide the chapters stop pinning and the panels stack.
 - `vercel.json` sets the security headers (CSP, HSTS, no framing, nosniff, referrer and permissions policies). The site has no forms, no database and no API keys.
+
+## Résumé
+
+The one-page résumé lives in `resume/resume.tex` and uses the same fonts (Geist, Geist Mono) and colours as the site. To rebuild it after an edit you need XeLaTeX (`texlive-xetex`), then:
+
+```bash
+npm run resume
+```
+
+That writes `public/resume.pdf`, which the site's Résumé buttons open. The phone number is left out on purpose because the file is public.

@@ -9,7 +9,7 @@ export const person = {
   email: "waghaditya312@gmail.com",
   github: "https://github.com/DragAditya",
   linkedin: "https://www.linkedin.com/in/dragaditya",
-  resume: "https://dragaditya.github.io/resume/resume.pdf",
+  resume: "/resume.pdf",
   status: "Open to SDE roles and internships",
 };
 

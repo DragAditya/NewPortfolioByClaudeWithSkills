@@ -12,3 +12,9 @@ out/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# LaTeX build files (the finished PDF is copied to public/resume.pdf)
+resume/*.aux
+resume/*.log
+resume/*.out
+resume/resume.pdf

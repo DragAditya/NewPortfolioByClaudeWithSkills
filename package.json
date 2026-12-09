@@ -24,7 +24,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "npx serve out",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "resume": "cd resume && xelatex -interaction=nonstopmode -halt-on-error resume.tex && cp resume.pdf ../public/resume.pdf"
   },
   "engines": {
     "node": ">=20.9"

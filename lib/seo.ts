@@ -73,7 +73,7 @@ export function llmsTxt() {
   lines.push(`- Email: ${person.email}`);
   lines.push(`- GitHub: ${person.github}`);
   lines.push(`- LinkedIn: ${person.linkedin}`);
-  lines.push(`- Résumé (PDF): ${person.resume}`);
+  lines.push(`- Résumé (PDF): ${SITE}${person.resume}`);
   lines.push(`- Portfolio: ${SITE}/`, "");
   lines.push("## Headline projects", "");
   for (const p of projects) {

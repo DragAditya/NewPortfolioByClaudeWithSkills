@@ -1,0 +1,193 @@
+% Aditya Wagh: one-page résumé, set in the same style as the portfolio.
+% Build:  npm run resume   (needs XeLaTeX; writes public/resume.pdf)
+%
+% Every fact here comes from the old résumé, a project README or the
+% project's own code, the same sources as the website.
+% The phone number is left out on purpose: this file and the PDF are public.
+
+\documentclass[10pt]{article}
+
+\usepackage[a4paper, top=13mm, bottom=11mm, left=15mm, right=15mm]{geometry}
+\usepackage{fontspec}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Type: Geist and Geist Mono, the portfolio's two faces ---------------
+\defaultfontfeatures{Ligatures=TeX}
+\setmainfont{Geist}[
+  Path = ../node_modules/geist/dist/fonts/geist-sans/,
+  Extension = .ttf,
+  UprightFont = Geist-Regular,
+  BoldFont = Geist-SemiBold,
+  ItalicFont = Geist-Italic,
+  BoldItalicFont = Geist-SemiBoldItalic,
+  FontFace = {m}{n}{Geist-Medium},
+]
+\setmonofont{GeistMono}[
+  Path = ../node_modules/geist/dist/fonts/geist-mono/,
+  Extension = .ttf,
+  UprightFont = GeistMono-Regular,
+  BoldFont = GeistMono-Medium,
+]
+\newfontfamily\display{Geist}[
+  Path = ../node_modules/geist/dist/fonts/geist-sans/,
+  Extension = .ttf,
+  UprightFont = Geist-SemiBold,
+  LetterSpace = -2.5,
+]
+
+% ---- Colour: ink, one muted grey, one accent (the site's cobalt) ---------
+\definecolor{ink}{HTML}{0D0D10}
+\definecolor{muted}{HTML}{6B6964}
+\definecolor{rule}{HTML}{D9D6D0}
+\definecolor{accent}{HTML}{4361FF}
+\color{ink}
+
+\hypersetup{
+  pdftitle = {Aditya Wagh - Résumé},
+  pdfauthor = {Aditya Wagh},
+  pdfsubject = {Software developer},
+  pdfkeywords = {software developer, TypeScript, React, Next.js, Node.js, Rust, Tauri, Python, Java, SQL},
+}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\linespread{1.08}
+\setlist{nosep, leftmargin=0.95em, labelsep=0.45em}
+\setlist[itemize]{label={\color{muted}\textbullet}}
+
+% ---- Building blocks -----------------------------------------------------
+% Small mono label in capitals, like the site's "01 THE IDEA" tags.
+\newcommand{\tag}[1]{{\ttfamily\fontsize{7.4}{9}\selectfont\addfontfeature{LetterSpace=8}\MakeUppercase{#1}}}
+
+% Section heading: blue number, mono name, thin rule across the page.
+\newcounter{sec}
+\renewcommand{\section}[1]{%
+  \par\vspace{7pt}%
+  \stepcounter{sec}%
+  {\color{accent}\tag{0\thesec}}\hspace{6pt}{\color{ink}\tag{#1}}%
+  \hspace{6pt}{\color{rule}\leaders\hrule height 3.4pt depth -2.8pt\hfill}%
+  \par\vspace{5pt}%
+}
+
+% A link set in mono, in the accent colour.
+\newcommand{\lnk}[2]{\href{#1}{{\color{accent}\ttfamily\fontsize{8}{10}\selectfont #2}}}
+
+% Project: name and kind on the left, stack on the right, then the lines.
+\newcommand{\project}[4]{%
+  \vspace{3.4pt}%
+  \begin{tabularx}{\textwidth}{@{}X r@{}}
+    {\fontsize{10.5}{12}\selectfont\bfseries #1}\hspace{6pt}{\color{muted}\tag{#2}} &
+    {\color{muted}\tag{#3}}
+  \end{tabularx}\par\vspace{1.2pt}%
+  #4%
+}
+
+% One-line entry: bold title, muted detail, date on the right.
+\newcommand{\entry}[3]{%
+  \vspace{2.4pt}%
+  \begin{tabularx}{\textwidth}{@{}X r@{}}
+    {\bfseries #1}\hspace{5pt}{\color{muted}#3} & {\color{muted}\tag{#2}}
+  \end{tabularx}\par
+}
+
+\begin{document}
+\raggedright
+\fontsize{9}{12}\selectfont
+
+% ---- Header --------------------------------------------------------------
+\begin{tabularx}{\textwidth}{@{}X r@{}}
+  {\display\fontsize{30}{30}\selectfont Aditya Wagh} &
+  \raisebox{14pt}{{\color{accent}\textbullet}\hspace{4pt}\tag{Open to SDE roles and internships}}
+\end{tabularx}\par
+\vspace{5pt}
+{\fontsize{10.5}{13}\selectfont Software developer \textperiodcentered{} MCA student \textperiodcentered{} Jalgaon, India}\par
+\vspace{4pt}
+\lnk{mailto:waghaditya312@gmail.com}{waghaditya312@gmail.com}\hspace{10pt}%
+\lnk{https://dragadi.is-a.dev}{dragadi.is-a.dev}\hspace{10pt}%
+\lnk{https://github.com/DragAditya}{github.com/DragAditya}\hspace{10pt}%
+\lnk{https://www.linkedin.com/in/dragaditya}{linkedin.com/in/dragaditya}\par
+\vspace{7pt}
+{\fontsize{9.4}{12.8}\selectfont
+I build software end to end and ship it: a Windows desktop app with a public installer, a gym management
+web app, a peer-to-peer editor and browser-based AI tools. Most of my work is TypeScript and React, with
+Node.js, Postgres and Rust (through Tauri) on the other side.\par}
+
+% ---- Projects ------------------------------------------------------------
+\section{Selected work}
+
+\project{Notchly}{Desktop app}{Tauri \textperiodcentered{} Rust \textperiodcentered{} React \textperiodcentered{} TypeScript}{%
+\begin{itemize}
+  \item A Dynamic Island for Windows: music with synced lyrics from 3 ranked sources, Gemini, and live status
+        for AI coding agents, in one strip at the top of the screen. Built solo, from design to installer.
+  \item Shipped v1.3.1 with an installer and a Scoop package. Fixed the island dropping behind browser windows
+        while its click-through state changes under the pointer.
+\end{itemize}
+\lnk{https://dragaditya.github.io/Notchly/}{dragaditya.github.io/Notchly}\hspace{10pt}\lnk{https://github.com/DragAditya/Notchly}{github.com/DragAditya/Notchly}\par}
+
+\project{FitOS}{Web app}{Next.js 16 \textperiodcentered{} Postgres \textperiodcentered{} Vitest \textperiodcentered{} Playwright}{%
+\begin{itemize}
+  \item Front desk for independent gyms: members, plans, payments and check-ins in one owner dashboard,
+        plus a member app. Built solo, full stack.
+  \item Check-in QR codes are HMAC-signed and rotate, so a screenshot can't be reused, and every scan is
+        checked on the server. Money is stored in paise and every query is scoped to one gym.
+\end{itemize}
+\lnk{https://fitos-app-wheat.vercel.app}{fitos-app-wheat.vercel.app}\hspace{10pt}\lnk{https://github.com/DragAditya/fitos-app}{github.com/DragAditya/fitos-app}\par}
+
+\project{PeerLock}{Collaboration}{React \textperiodcentered{} Yjs \textperiodcentered{} WebRTC \textperiodcentered{} Express}{%
+\begin{itemize}
+  \item Local-first shared editor for up to ten people. Text and room chat sync browser to browser over
+        encrypted WebRTC with Yjs CRDTs, and IndexedDB keeps documents available offline.
+  \item The signalling server only relays signals for hashed room topics and never stores a document.
+\end{itemize}
+\lnk{https://peerlock.onrender.com}{peerlock.onrender.com}\hspace{10pt}\lnk{https://github.com/DragAditya/PeerLock-Workspace}{github.com/DragAditya/PeerLock-Workspace}\par}
+
+\project{Movement}{Web app}{React 19 \textperiodcentered{} Express \textperiodcentered{} tRPC \textperiodcentered{} TiDB \textperiodcentered{} Backblaze B2}{%
+\begin{itemize}
+  \item Image gallery with albums, covers, slideshows and a studio to manage them. Gemini suggestions
+        apply only after approval.
+  \item The browser uploads straight to private B2 storage with short-lived URLs, so the serverless API
+        only processes. Duplicates are caught by SHA-256 and a visual fingerprint and sent to a review queue.
+\end{itemize}
+\lnk{https://movement-tawny-gamma.vercel.app}{movement-tawny-gamma.vercel.app}\hspace{10pt}\lnk{https://github.com/DragAditya/movement}{github.com/DragAditya/movement}\par}
+
+\project{AskMyDocs}{AI tool}{JavaScript \textperiodcentered{} Gemini API \textperiodcentered{} PWA}{%
+\begin{itemize}
+  \item Chat with PDF, Word, CSV, Markdown and text files, with follow-up questions that remember the chat.
+        No backend: files are read in the browser, and the user's own Gemini key stays in local storage.
+\end{itemize}
+\lnk{https://host-askmydocs.netlify.app/}{host-askmydocs.netlify.app}\hspace{10pt}\lnk{https://github.com/DragAditya/AskMyDocs}{github.com/DragAditya/AskMyDocs}\par}
+
+\vspace{4.5pt}
+{\color{muted}\tag{Also built}}\hspace{6pt}%
+\textbf{DragX CLI}, a Node.js CLI on npm that runs Git and GitHub tasks from plain-language requests, with
+rollback \textperiodcentered{} \textbf{VoidScan}, finds dead code in GitHub repos \textperiodcentered{}
+\textbf{CodeScan}, bug and security checks with Gemini \textperiodcentered{} \textbf{Padmavati Jewellers}, a bilingual shop website.\par
+
+% ---- Achievements --------------------------------------------------------
+\section{Achievements}
+
+\entry{2nd place, Code Carnival 1.0 Hackathon}{2025--26}{for an AI-driven solution}
+\entry{Winner, CSI Project Competition}{2025--26}{for DaemonDoc, a documentation tool; CSI student branch, IMRD Shirpur}
+\entry{Research presenter, Aavishkar 2025}{2025}{KBC North Maharashtra University convention, PG category}
+
+% ---- Education -----------------------------------------------------------
+\section{Education}
+
+\entry{MCA, RCPET's IMRD, Shirpur}{2025--2027}{CGPA 9.23 (first year) \textperiodcentered{} DSA, DBMS, software engineering, cloud computing}
+\entry{BCA, Pratap College (Autonomous), Jalgaon}{2022--2025}{CGPA 8.93}
+\entry{HSC, Maharashtra State Board}{2022}{77.17\%}
+
+% ---- Skills --------------------------------------------------------------
+\section{Stack}
+
+\newcommand{\stackrow}[2]{\makebox[22mm][l]{\color{muted}\tag{#1}}#2\par\vspace{1.6pt}}
+\stackrow{Languages}{TypeScript, JavaScript, Python, Java, C++, SQL, Rust (through Tauri)}
+\stackrow{Frontend}{React, Next.js, Tailwind CSS, GSAP}
+\stackrow{Backend}{Node.js, Express, tRPC, Flask, Postgres, MySQL}
+\stackrow{Tools}{Git, GitHub, Linux, VS Code, Vitest, Playwright, Gemini API, Claude, Codex}
+
+\end{document}
