@@ -5,7 +5,7 @@ import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { reducedMotion } from "@/lib/motion";
-import { setLenis } from "@/lib/scroll";
+import { runGates, setLenis } from "@/lib/scroll";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -16,7 +16,7 @@ gsap.registerPlugin(ScrollTrigger);
 export default function SmoothScroll() {
   useEffect(() => {
     if (reducedMotion()) return;
-    const lenis = new Lenis({ duration: 1.1, smoothWheel: true, wheelMultiplier: 0.9 });
+    const lenis = new Lenis({ duration: 1.1, smoothWheel: true, wheelMultiplier: 0.9, virtualScroll: runGates });
     setLenis(lenis);
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);

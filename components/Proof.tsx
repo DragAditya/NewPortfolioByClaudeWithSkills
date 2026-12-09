@@ -5,8 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
 import { coins, type Coin } from "@/lib/content";
 import { finePointer, reducedMotion, wideLayout } from "@/lib/motion";
-import { glideTo } from "@/lib/scroll";
-import { settleOnSteps } from "@/lib/snap";
+import { stepThrough } from "@/lib/snap";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -99,11 +98,15 @@ function faceMask(coin: Coin, sans: string) {
   return c;
 }
 
-/** Maps the mask's black and white to two grey levels. */
+/**
+ * Maps the mask's black and white to two grey levels by compositing, not by
+ * touching pixels, so building every coin takes milliseconds.
+ */
 function levels(mask: HTMLCanvasElement, lo: number, hi: number, soften = 0) {
   const c = document.createElement("canvas");
   c.width = c.height = S;
   const x = c.getContext("2d")!;
+  let src: HTMLCanvasElement = mask;
   if (soften > 0) {
     // Downscale and back up for a soft bevel; works in every browser.
     const small = document.createElement("canvas");
@@ -111,19 +114,28 @@ function levels(mask: HTMLCanvasElement, lo: number, hi: number, soften = 0) {
     const sx = small.getContext("2d")!;
     sx.imageSmoothingQuality = "high";
     sx.drawImage(mask, 0, 0, small.width, small.height);
-    x.imageSmoothingQuality = "high";
-    x.drawImage(small, 0, 0, S, S);
-  } else {
-    x.drawImage(mask, 0, 0);
+    src = small;
   }
-  const img = x.getImageData(0, 0, S, S);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const v = lo + (hi - lo) * (d[i] / 255);
-    d[i] = d[i + 1] = d[i + 2] = v;
-    d[i + 3] = 255;
-  }
-  x.putImageData(img, 0, 0);
+  x.fillStyle = `rgb(${lo},${lo},${lo})`;
+  x.fillRect(0, 0, S, S);
+  x.globalCompositeOperation = "lighter";
+  x.globalAlpha = (hi - lo) / 255;
+  x.imageSmoothingQuality = "high";
+  x.drawImage(src, 0, 0, S, S);
+  return c;
+}
+
+/** A soft round shadow for the floor under the coin. */
+function shadowCanvas() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+  g.addColorStop(0, "rgba(20,18,14,0.55)");
+  g.addColorStop(0.55, "rgba(20,18,14,0.18)");
+  g.addColorStop(1, "rgba(20,18,14,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, 256, 256);
   return c;
 }
 
@@ -132,7 +144,7 @@ export default function Proof() {
   const holder = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
   const [webgl, setWebgl] = useState(true);
-  const api = useRef<{ goTo: (i: number) => void } | null>(null);
+  const api = useRef<{ goTo: (i: number) => void; toss: () => void }>({ goTo: () => {}, toss: () => {} });
 
   useEffect(() => {
     const host = holder.current;
@@ -141,7 +153,8 @@ export default function Proof() {
     let disposed = false;
     const cleanups: Array<() => void> = [];
     const still = reducedMotion();
-    const shared = { target: 0 };
+    const shared = { target: 0, entry: still ? 1 : 0, toss: 0 };
+    const N = coins.length;
 
     // The pin is created straight away (not after three.js loads) so every
     // ScrollTrigger below it measures the page correctly.
@@ -150,24 +163,42 @@ export default function Proof() {
       st = ScrollTrigger.create({
         trigger: sec,
         start: "top top",
-        end: `+=${(coins.length - 1) * 75}%`,
+        end: `+=${(N - 1) * 80}%`,
         pin: true,
         onUpdate: (self) => {
-          shared.target = self.progress * (coins.length - 1);
+          shared.target = self.progress * (N - 1);
         },
       });
-      cleanups.push(settleOnSteps(st, coins.map((_, i) => i / (coins.length - 1))));
+      const stepper = stepThrough(
+        st,
+        coins.map((_, i) => i / (N - 1)),
+        1.05,
+      );
+      api.current.goTo = stepper.goTo;
+      cleanups.push(() => stepper.kill());
+    } else {
+      api.current.goTo = (i: number) => {
+        shared.target = i;
+      };
     }
-    api.current = {
-      goTo: (i: number) => {
-        if (st) glideTo(st.start + (i / (coins.length - 1)) * (st.end - st.start) + 1, 1.2);
-        else shared.target = i;
-      },
+    // The coin drops in, spinning, while the section rises into view.
+    if (!still) {
+      const entry = ScrollTrigger.create({
+        trigger: sec,
+        start: "top bottom",
+        end: "top 15%",
+        onUpdate: (self) => {
+          shared.entry = self.progress;
+        },
+      });
+      cleanups.push(() => entry.kill());
+    }
+    api.current.toss = () => {
+      if (still) return;
+      gsap.to(shared, { toss: shared.toss + 1, duration: 1.1, ease: "expo.out" });
     };
     cleanups.push(() => st?.kill());
 
-    // Load three.js and build the coin only when the section is getting
-    // close, so the first screen never waits on it.
     const init = async () => {
       const THREE = await import("three");
       await (document.fonts?.ready ?? Promise.resolve());
@@ -187,12 +218,10 @@ export default function Proof() {
       renderer.toneMappingExposure = 1.0;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-      // A dark studio with a few soft boxes: the polished field reflects the
-      // dark room, the frosted lettering catches the light. That contrast is
-      // what makes the text readable.
+      // A studio of soft boxes for the metal to reflect: the polished field
+      // shows the darker room, the frosted lettering catches the light.
       const studio = new THREE.Scene();
-      const room = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: 0x3a3b40, side: THREE.BackSide }));
-      studio.add(room);
+      studio.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: 0x45464c, side: THREE.BackSide })));
       const box = (w: number, h: number, pos: [number, number, number], color: number, power: number) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
         m.position.set(...pos);
@@ -201,7 +230,7 @@ export default function Proof() {
       };
       box(10, 6, [-5, 6, 6], 0xffffff, 3.4);
       box(2.6, 14, [8, 0, 3], 0xffffff, 2.6);
-      box(14, 2, [0, -7, 5], 0xffffff, 1.6);
+      box(14, 2, [0, -7, 5], 0xfff4e6, 1.8);
       box(4, 4, [4, -4, -7], 0x4361ff, 1.4);
       box(8, 4, [0, 8, -4], 0xffffff, 2);
       box(3, 10, [-8, -1, 2], 0xffffff, 1.4);
@@ -221,21 +250,31 @@ export default function Proof() {
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         return t;
       };
-      type Face = { map: InstanceType<typeof THREE.CanvasTexture>; rough: InstanceType<typeof THREE.CanvasTexture>; bump: InstanceType<typeof THREE.CanvasTexture> };
-      const faces: Array<Face | undefined> = [];
-      const faceOf = (i: number): Face => {
-        if (!faces[i]) {
-          const m = faceMask(coins[i], sans);
-          faces[i] = {
-            map: tex(levels(m, 196, 240), true),
-            rough: tex(levels(m, 52, 165), false),
-            bump: tex(levels(m, 0, 255, 6), false),
-          };
-        }
-        return faces[i]!;
+      // Every coin is built and sent to the GPU ahead of time, one per idle
+      // moment so no single frame stalls, and no flip ever waits.
+      type Face = { map: import("three").Texture; rough: import("three").Texture; bump: import("three").Texture };
+      const faces: (Face | undefined)[] = coins.map(() => undefined);
+      const build = (i: number): Face => {
+        const ready = faces[i];
+        if (ready) return ready;
+        const m = faceMask(coins[i], sans);
+        const f = { map: tex(levels(m, 196, 240), true), rough: tex(levels(m, 52, 165), false), bump: tex(levels(m, 0, 255, 6), false) };
+        [f.map, f.rough, f.bump].forEach((t) => renderer.initTexture(t));
+        faces[i] = f;
+        return f;
       };
+      build(0);
+      const idle = (cb: () => void) => {
+        const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+        return ric ? ric(cb, { timeout: 600 }) : window.setTimeout(cb, 60);
+      };
+      const buildRest = (i: number) => {
+        if (disposed || i >= coins.length) return;
+        build(i);
+        idle(() => buildRest(i + 1));
+      };
+      idle(() => buildRest(1));
 
-      // Ridged edge: stripes only on the band of the profile that is the side.
       const edgeC = document.createElement("canvas");
       edgeC.width = 4096;
       edgeC.height = 64;
@@ -248,10 +287,9 @@ export default function Proof() {
       const edgeTex = tex(edgeC, false);
 
       const metal = { metalness: 1, envMapIntensity: 1.15 };
-      const faceMat = (f: Face) =>
-        new THREE.MeshPhysicalMaterial({ ...metal, color: 0xffffff, map: f.map, roughness: 1, roughnessMap: f.rough, bumpMap: f.bump, bumpScale: 3.2, clearcoat: 0.15, clearcoatRoughness: 0.2 });
-      const front = faceMat(faceOf(0));
-      const back = faceMat(faceOf(0));
+      const faceMat = () => new THREE.MeshPhysicalMaterial({ ...metal, color: 0xffffff, map: faces[0]!.map, roughness: 1, roughnessMap: faces[0]!.rough, bumpMap: faces[0]!.bump, bumpScale: 3.2, clearcoat: 0.15, clearcoatRoughness: 0.2 });
+      const front = faceMat();
+      const back = faceMat();
       const rimMat = new THREE.MeshPhysicalMaterial({ ...metal, color: 0xd9dce2, roughness: 0.2, bumpMap: edgeTex, bumpScale: 2 });
 
       const R = 2;
@@ -288,6 +326,14 @@ export default function Proof() {
       tilt.add(spin);
       scene.add(tilt);
 
+      // The soft shadow on the floor under the coin.
+      const shadowTex = new THREE.CanvasTexture(shadowCanvas());
+      const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
+      const shadowGeo = new THREE.PlaneGeometry(1, 1);
+      const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+      shadow.position.set(0, -2.55, -0.5);
+      scene.add(shadow);
+
       const key = new THREE.DirectionalLight(0xffffff, 1.2);
       key.position.set(-4, 5, 6);
       scene.add(key);
@@ -295,18 +341,6 @@ export default function Proof() {
       flash.position.set(2.5, -1.5, 3);
       scene.add(flash);
 
-      // Warm the other faces up in idle time so flipping never stalls.
-      let warm = 1;
-      const warmNext = () => {
-        if (disposed || warm >= coins.length) return;
-        faceOf(warm++);
-        const ric = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-        if (ric) ric(warmNext);
-        else window.setTimeout(warmNext, 120);
-      };
-      window.setTimeout(warmNext, 400);
-
-      // State. p is the coin position: 0 = first coin, 1 = second, and so on.
       const YAW = -0.42;
       let p = shared.target;
       let drag = 0;
@@ -345,20 +379,25 @@ export default function Proof() {
         py += (my - py) * (1 - Math.pow(0.02, dt));
 
         const bob = still ? 0 : 1;
-        const yaw = YAW + p * Math.PI + drag + px * 0.38 + Math.sin(t * 0.6) * 0.05 * bob;
-        spin.rotation.y = yaw;
+        const e = 1 - Math.pow(1 - shared.entry, 3);
+        // The face that shows flips only when the coin is exactly side-on.
+        const base = YAW + p * Math.PI + drag + px * 0.38;
+        const spinExtra = (1 - e) * Math.PI * 4 + shared.toss * Math.PI * 2;
+        spin.rotation.y = base + spinExtra + Math.sin(t * 0.6) * 0.05 * bob;
         tilt.rotation.x = 0.16 + py * 0.3 + Math.sin(t * 0.8) * 0.035 * bob;
         tilt.rotation.z = 0.05 + Math.sin(t * 0.5) * 0.02 * bob;
-        tilt.position.y = Math.sin(t * 1.1) * 0.07 * bob;
-        // Slowly turn the light so the shine moves over the metal.
+        const lift = Math.sin(t * 1.1) * 0.07 * bob + (1 - e) * 3.2 + Math.sin(Math.min(1, shared.toss % 1 || 0) * Math.PI) * 0.6;
+        tilt.position.y = lift;
+        // The shadow tightens as the coin comes down to it.
+        const sh = 3.6 - lift * 0.5;
+        shadow.scale.set(sh, sh * 0.32, 1);
+        shadowMat.opacity = Math.max(0, 0.9 - lift * 0.25) * e;
         scene.environmentRotation.y = Math.sin(t * 0.25) * 0.5 * bob;
 
-        // Which coin is showing flips only when the coin is exactly side-on,
-        // so you never see one face turn into another.
-        const next = Math.min(coins.length - 1, Math.max(0, Math.floor((yaw - Math.PI / 2) / Math.PI) + 1));
+        const next = Math.min(N - 1, Math.max(0, Math.floor((base - Math.PI / 2) / Math.PI) + 1));
         if (next !== shown) {
           shown = next;
-          const f = faceOf(shown);
+          const f = build(shown);
           for (const m of [front, back]) {
             m.map = f.map;
             m.roughnessMap = f.rough;
@@ -378,6 +417,8 @@ export default function Proof() {
       };
 
       size();
+      // Compile the shaders now rather than on the first visible frame.
+      renderer.compile(scene, camera);
       render(performance.now());
 
       const ro = new ResizeObserver(() => {
@@ -385,33 +426,39 @@ export default function Proof() {
         kick();
       });
       ro.observe(host);
-      const io = new IntersectionObserver(([e]) => {
-        visible = e.isIntersecting;
+      const io = new IntersectionObserver(([en]) => {
+        visible = en.isIntersecting;
         if (visible) kick();
       });
       io.observe(host);
 
-      // Drag to spin it; it settles back when you let go.
+      // Drag to spin it; it settles back when you let go. A tap tosses it.
       let startX = 0;
       let dragging = false;
-      const down = (e: PointerEvent) => {
+      let moved = 0;
+      const down = (ev: PointerEvent) => {
         dragging = true;
-        startX = e.clientX;
-        canvas.setPointerCapture(e.pointerId);
+        moved = 0;
+        startX = ev.clientX;
+        canvas.setPointerCapture(ev.pointerId);
       };
-      const move = (e: PointerEvent) => {
-        if (dragging) dragTarget = (e.clientX - startX) * 0.012;
+      const move = (ev: PointerEvent) => {
+        if (dragging) {
+          dragTarget = (ev.clientX - startX) * 0.012;
+          moved = Math.max(moved, Math.abs(ev.clientX - startX));
+        }
         if (still) kick();
       };
       const up = () => {
+        if (dragging && moved < 4) api.current.toss();
         dragging = false;
         dragTarget = 0;
         if (still) kick();
       };
-      const look = (e: PointerEvent) => {
+      const look = (ev: PointerEvent) => {
         const r = host.getBoundingClientRect();
-        mx = gsap.utils.clamp(-1, 1, ((e.clientX - r.left) / r.width - 0.5) * 2);
-        my = gsap.utils.clamp(-1, 1, ((e.clientY - r.top) / r.height - 0.5) * 2);
+        mx = gsap.utils.clamp(-1, 1, ((ev.clientX - r.left) / r.width - 0.5) * 2);
+        my = gsap.utils.clamp(-1, 1, ((ev.clientY - r.top) / r.height - 0.5) * 2);
       };
       const unlook = () => {
         mx = 0;
@@ -437,10 +484,11 @@ export default function Proof() {
         sec.removeEventListener("pointermove", look);
         sec.removeEventListener("pointerleave", unlook);
         faces.forEach((f) => f && [f.map, f.rough, f.bump].forEach((t) => t.dispose()));
-        [edgeTex, envTex].forEach((t) => t.dispose());
-        [front, back, rimMat].forEach((m) => m.dispose());
+        [edgeTex, envTex, shadowTex].forEach((t) => t.dispose());
+        [front, back, rimMat, shadowMat].forEach((m) => m.dispose());
         rimGeo.dispose();
         faceGeo.dispose();
+        shadowGeo.dispose();
         studio.traverse((o) => {
           const mesh = o as InstanceType<typeof THREE.Mesh>;
           if (mesh.isMesh) {
@@ -453,38 +501,46 @@ export default function Proof() {
         canvas.remove();
       });
     };
-    const near = new IntersectionObserver(
-      ([e]) => {
-        if (!e.isIntersecting) return;
-        near.disconnect();
-        init();
-      },
-      { rootMargin: "120% 0px 120% 0px" },
-    );
+
+    // Build the coins early, in a quiet moment after the page has loaded, or
+    // straight away if the section is already close.
+    let started = false;
+    const start = () => {
+      if (started || disposed) return;
+      started = true;
+      near.disconnect();
+      init();
+    };
+    const near = new IntersectionObserver(([en]) => en.isIntersecting && start(), { rootMargin: "150% 0px 150% 0px" });
     near.observe(sec);
-    cleanups.push(() => near.disconnect());
+    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const idleId = window.setTimeout(() => (ric ? ric(start, { timeout: 2000 }) : start()), 2500);
+    cleanups.push(() => {
+      near.disconnect();
+      window.clearTimeout(idleId);
+    });
 
     return () => {
       disposed = true;
       cleanups.forEach((f) => f());
-      api.current = null;
     };
   }, []);
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
-      api.current?.goTo(Math.min(coins.length - 1, idx + 1));
+      api.current.goTo(Math.min(coins.length - 1, idx + 1));
     }
     if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
       e.preventDefault();
-      api.current?.goTo(Math.max(0, idx - 1));
+      api.current.goTo(Math.max(0, idx - 1));
     }
   };
 
   const c = coins[idx];
   const n = String(idx + 1).padStart(2, "0");
   const total = String(coins.length).padStart(2, "0");
+  const seg = 360 / coins.length;
 
   return (
     <section className="proof" id="proof" ref={section} aria-labelledby="proof-title">
@@ -505,13 +561,21 @@ export default function Proof() {
           <p className="k mono">
             {n} · {c.kicker}
           </p>
-          <h3>{c.title}</h3>
+          <h3>
+            {c.title.split(" ").map((w, i) => (
+              <span key={i}>
+                <span className="w">
+                  <span style={{ animationDelay: `${0.04 * i}s` }}>{w}</span>
+                </span>{" "}
+              </span>
+            ))}
+          </h3>
           <p>{c.body}</p>
         </div>
         <ol onKeyDown={onKey} data-rise>
           {coins.map((coin, i) => (
             <li key={coin.list}>
-              <button type="button" aria-current={i === idx ? "true" : undefined} onClick={() => api.current?.goTo(i)}>
+              <button type="button" aria-current={i === idx ? "true" : undefined} onClick={() => api.current.goTo(i)}>
                 <span>{coin.list}</span>
                 <i>{String(i + 1).padStart(2, "0")}</i>
               </button>
@@ -519,7 +583,32 @@ export default function Proof() {
           ))}
         </ol>
       </div>
-      <div className="coin-stage" ref={holder} data-cursor="Drag to spin it">
+      <div className="coin-stage" ref={holder} data-cursor="Drag to spin · click to toss">
+        <p className="ghost" aria-hidden="true" key={`g${idx}`}>
+          {c.big}
+          {c.sup && <sup>{c.sup}</sup>}
+        </p>
+        <svg className="ring" viewBox="-100 -100 200 200" aria-hidden="true">
+          <circle r="96" className="track" />
+          {coins.map((_, i) => {
+            const a0 = ((i * seg - 90 + 4) * Math.PI) / 180;
+            const a1 = (((i + 1) * seg - 90 - 4) * Math.PI) / 180;
+            const d = `M ${96 * Math.cos(a0)} ${96 * Math.sin(a0)} A 96 96 0 0 1 ${96 * Math.cos(a1)} ${96 * Math.sin(a1)}`;
+            const am = (((i + 0.5) * seg - 90) * Math.PI) / 180;
+            return (
+              <g key={i} className={i === idx ? "seg on" : i < idx ? "seg done" : "seg"}>
+                <path d={d} />
+                <text x={86 * Math.cos(am)} y={86 * Math.sin(am) + 2}>
+                  {String(i + 1).padStart(2, "0")}
+                </text>
+              </g>
+            );
+          })}
+          <g className="pip" style={{ transform: `rotate(${(idx + 0.5) * seg}deg)` }}>
+            <circle cx="0" cy="-96" r="3.2" />
+          </g>
+        </svg>
+        <span className="wave" key={`w${idx}`} aria-hidden="true" />
         {!webgl && (
           <div className="coin-fallback" aria-hidden="true">
             <span>
@@ -529,9 +618,9 @@ export default function Proof() {
           </div>
         )}
         <p className="hint mono" aria-hidden="true">
-          Scroll and the coin flips to the next one
+          One scroll, one coin
           <br />
-          Drag to spin it
+          Drag to spin · click to toss
         </p>
       </div>
     </section>

@@ -13,7 +13,10 @@ export const person = {
   status: "Open to SDE roles and internships",
 };
 
+export type RealShot = { src: string; alt: string; width: number; height: number };
+
 export type Panel =
+  | { kind: "drawing"; drawing: "notchly-music" | "notchly-agents" | "fitos-desk" | "fitos-member" | "ask-upload" | "ask-chat"; real: RealShot }
   | { kind: "image"; src: string; alt: string; width: number; height: number; fit?: "cover" | "contain"; position?: string; tone?: "light" | "dark" }
   | { kind: "diagram"; diagram: "peerlock" | "movement" }
   | { kind: "note"; title: string; lines: { k: string; v: string }[] };
@@ -51,11 +54,11 @@ export const projects: Project[] = [
     hard: "Browsers kept pushing the island behind them. Since 1.3.1 it stays on top, even while its click-through style changes under your pointer.",
     panelTwo: {
       label: "The music view",
-      panel: { kind: "image", src: "/work/notchly-island.webp", alt: "Notchly's music view: album art, track title, progress bar, playback controls and synced lyrics", width: 1078, height: 336, fit: "contain", tone: "dark" },
+      panel: { kind: "drawing", drawing: "notchly-music", real: { src: "/work/notchly-island.webp", alt: "Notchly's music view: album art, track title, progress bar, playback controls and synced lyrics", width: 1078, height: 336 } },
     },
     panelThree: {
       label: "The AI agents view",
-      panel: { kind: "image", src: "/work/notchly-agents-panel.webp", alt: "Notchly's AI agents view showing Claude session limits, token use and running agent tasks", width: 678, height: 556, fit: "cover", position: "top left", tone: "dark" },
+      panel: { kind: "drawing", drawing: "notchly-agents", real: { src: "/work/notchly-agents-panel.webp", alt: "Notchly's AI agents view showing Claude session limits, token use and running agent tasks", width: 678, height: 556 } },
     },
     columns: "280px 1.7fr 0.9fr",
     links: [
@@ -79,11 +82,11 @@ export const projects: Project[] = [
     hard: "Stopping a screenshot of the QR from working twice. The gym's code rotates, and every scan is checked on the server.",
     panelTwo: {
       label: "The owner's dashboard",
-      panel: { kind: "image", src: "/work/fitos-dashboard.webp", alt: "FitOS owner dashboard with active members, check-ins, revenue and the rotating front-desk check-in code", width: 1440, height: 1000, fit: "cover", position: "18% 0%", tone: "light" },
+      panel: { kind: "drawing", drawing: "fitos-desk", real: { src: "/work/fitos-dashboard.webp", alt: "FitOS owner dashboard with active members, check-ins, revenue and the rotating front-desk check-in code", width: 1440, height: 1000 } },
     },
     panelThree: {
       label: "The member's app",
-      panel: { kind: "image", src: "/work/fitos-member.webp", alt: "FitOS member app on a phone showing the membership card, visits this month and a weekly chart", width: 585, height: 1266, fit: "cover", position: "top", tone: "light" },
+      panel: { kind: "drawing", drawing: "fitos-member", real: { src: "/work/fitos-member.webp", alt: "FitOS member app on a phone showing the membership card, visits this month and a weekly chart", width: 585, height: 1266 } },
     },
     columns: "300px 1fr 236px",
     links: [
@@ -176,11 +179,11 @@ export const projects: Project[] = [
     hard: "Doing it with no server of my own. Files are read in the browser and sent to Gemini with your own key, which is kept only in local storage.",
     panelTwo: {
       label: "Upload",
-      panel: { kind: "image", src: "/work/askmydocs-upload.webp", alt: "AskMyDocs upload screen with a drop zone for PDF, TXT, MD, CSV and DOCX files", width: 1080, height: 1392, fit: "cover", position: "top", tone: "dark" },
+      panel: { kind: "drawing", drawing: "ask-upload", real: { src: "/work/askmydocs-upload.webp", alt: "AskMyDocs upload screen with a drop zone for PDF, TXT, MD, CSV and DOCX files", width: 1080, height: 1392 } },
     },
     panelThree: {
       label: "Chat",
-      panel: { kind: "image", src: "/work/askmydocs-chat.webp", alt: "AskMyDocs chat screen with suggested questions such as summarise this document and list all action items", width: 1080, height: 1815, fit: "cover", position: "top", tone: "dark" },
+      panel: { kind: "drawing", drawing: "ask-chat", real: { src: "/work/askmydocs-chat.webp", alt: "AskMyDocs chat screen with suggested questions such as summarise this document and list all action items", width: 1080, height: 1815 } },
     },
     columns: "300px 1fr 1fr",
     links: [

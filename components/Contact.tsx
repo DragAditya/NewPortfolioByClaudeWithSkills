@@ -14,26 +14,27 @@ export default function Contact() {
   const flood = useRef<HTMLDivElement>(null);
   const waves = useRef<HTMLCanvasElement>(null);
 
-  // The blue dot grows until it fills the page.
+  // The blue dot opens into a circle that fills the page. It is drawn as a
+  // clip-path, so its edge stays sharp at every size.
   useEffect(() => {
     const sec = section.current;
     const dot = flood.current;
     if (!sec || !dot || reducedMotion()) return;
     sec.classList.add("flooding");
-    const scaleTo = () => {
-      const r = sec.getBoundingClientRect();
-      return (Math.hypot(r.width, r.height) * 2.2) / 14;
+    const inner = sec.querySelector(".inner");
+    const at = () => {
+      const pad = parseFloat(getComputedStyle(sec).getPropertyValue("--pad")) || 64;
+      return `${pad}px 180px`;
     };
     const tween = gsap.fromTo(
       dot,
-      { scale: 1 },
+      { clipPath: () => `circle(7px at ${at()})` },
       {
-        scale: scaleTo,
+        clipPath: () => `circle(${Math.hypot(sec.clientWidth, sec.clientHeight) * 1.05}px at ${at()})`,
         ease: "power2.in",
-        scrollTrigger: { trigger: sec, start: "top 85%", end: "top 10%", scrub: 0.5, invalidateOnRefresh: true },
+        scrollTrigger: { trigger: sec, start: "top 85%", end: "top 5%", scrub: true, invalidateOnRefresh: true },
       },
     );
-    const inner = sec.querySelector(".inner");
     const fade = gsap.from(inner, {
       opacity: 0,
       y: 30,

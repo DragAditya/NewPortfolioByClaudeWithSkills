@@ -508,14 +508,6 @@ export default function Hero() {
       <div className="code" aria-hidden="true">
         <canvas ref={ref} />
       </div>
-      <p className="src mono">
-        <span className="mask">
-          <span data-hero-in>
-            <span className="dotmark" aria-hidden="true" />
-            Background: real source code from my own projects
-          </span>
-        </span>
-      </p>
       <h1>
         <span className="who mono">
           <span className="mask">

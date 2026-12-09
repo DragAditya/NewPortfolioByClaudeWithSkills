@@ -188,6 +188,7 @@ button {
   align-items: flex-end;
   list-style: none;
   color: var(--fg);
+  mix-blend-mode: difference;
 }
 .rail a {
   display: flex;
@@ -1041,14 +1042,10 @@ button {
 }
 .contact .flood {
   position: absolute;
-  left: var(--pad);
-  top: 180px;
-  width: 14px;
-  height: 14px;
-  margin: -7px 0 0 -7px;
-  border-radius: 50%;
+  inset: 0;
   background: var(--accent);
-  will-change: transform;
+  clip-path: circle(7px at var(--pad) 180px);
+  will-change: clip-path;
 }
 .contact .inner {
   position: relative;
@@ -1385,4 +1382,477 @@ button {
 .nav ul a:hover::after {
   transform: scaleX(1);
   transform-origin: left;
+}
+
+/* ------------------------------------------------------------------
+   Chapter sheets: each chapter slides up over the one before
+------------------------------------------------------------------- */
+#work {
+  position: relative;
+  z-index: 2;
+  background: var(--bg);
+}
+.work-intro {
+  position: relative;
+  background: var(--bg);
+  border-top: 1px solid var(--line-2);
+  margin-right: 0;
+  padding-right: var(--rail-space);
+}
+.hero {
+  transform-origin: 50% 0%;
+}
+.proof {
+  z-index: 3;
+}
+.more {
+  position: relative;
+  z-index: 4;
+  background: var(--bg);
+  border-top: 1px solid var(--line-2);
+}
+.contact {
+  z-index: 5;
+}
+
+/* ------------------------------------------------------------------
+   Work: drawings, real-screen viewer, project counter
+------------------------------------------------------------------- */
+.panel.drawing {
+  background: var(--bg-2);
+}
+.draw {
+  position: absolute;
+  inset: 44px 14px 14px;
+  display: grid;
+  place-items: center;
+}
+.draw svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  translate: calc(var(--mx, 0) * -12px) calc(var(--my, 0) * -9px);
+  transition: translate 0.9s var(--ease-out);
+}
+.dw .ds {
+  font-family: var(--sans);
+}
+.dw .dm {
+  font-family: var(--mono);
+}
+.dw * {
+  transform-box: fill-box;
+}
+.real {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 10.5px;
+  transition:
+    background-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
+}
+.real:hover,
+.real:focus-visible {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+/* Drawing motion: runs only for the project on screen. */
+.dw-progress {
+  transform-origin: left center;
+  transform: scaleX(0.3);
+}
+.dw-eq rect {
+  transform-origin: center bottom;
+}
+.dw-grow,
+.dw-line {
+  transform-origin: left center;
+}
+.dw-bar {
+  transform-origin: center bottom;
+}
+.dw-qb {
+  opacity: 0;
+}
+.dw-ring {
+  stroke-dashoffset: 40;
+}
+.proj.on .dw-progress {
+  animation: dw-prog 14s linear infinite;
+}
+.proj.on .dw-eq rect {
+  animation: dw-eq 0.8s ease-in-out infinite alternate;
+}
+.proj.on .dw-now {
+  animation: dw-blink 2.4s ease-in-out infinite;
+}
+.proj.on .dw-drop {
+  animation: dw-drop 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center top;
+}
+.proj.on .dw-grow,
+.proj.on .dw-line {
+  animation: dw-grow 1.4s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.proj.on .dw-bar {
+  animation: dw-bar 1s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.proj.on .dw-pulse {
+  animation: dw-blink 1.6s ease-in-out infinite;
+}
+.proj.on .dw-ring {
+  animation: dw-ring 6s linear infinite;
+}
+.proj.on .dw-qa {
+  animation: dw-qa 12s steps(1) infinite;
+}
+.proj.on .dw-qb {
+  animation: dw-qb 12s steps(1) infinite;
+}
+.proj.on .dw-rise {
+  animation: dw-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.proj.on .dw-file {
+  animation: dw-file 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.proj.on .dw-dash {
+  animation: dw-dash 1.2s linear infinite;
+}
+.proj.on .dw-ask {
+  animation: dw-rise 0.7s 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.proj.on .dw-answer {
+  animation: dw-rise 0.7s 1.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.proj.on .dw-answer .dw-line {
+  animation-delay: 1.7s;
+}
+@keyframes dw-prog {
+  from {
+    transform: scaleX(0.04);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes dw-eq {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes dw-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes dw-drop {
+  from {
+    transform: scale(0.42, 0.25);
+    opacity: 0;
+  }
+}
+@keyframes dw-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes dw-bar {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes dw-ring {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 138.2;
+  }
+}
+@keyframes dw-qa {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes dw-qb {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes dw-rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes dw-file {
+  0% {
+    transform: translateY(-70px);
+    opacity: 0;
+  }
+  30%,
+  70% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes dw-dash {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 48px var(--pad);
+  background: rgba(8, 8, 10, 0.92);
+}
+.lightbox figure {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: min(1200px, 100%);
+  max-height: 100%;
+}
+.lightbox figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: var(--muted);
+}
+.lightbox img {
+  min-height: 0;
+  max-height: calc(100svh - 150px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+  border: 1px solid var(--line-2);
+}
+.lightbox .close {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+
+.wbar {
+  display: none;
+}
+.works.pinned .wbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 36px;
+}
+.wcount {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wcount > span {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+.wcount i {
+  display: flex;
+  flex-direction: column;
+  font-style: normal;
+}
+.wcount b {
+  display: block;
+  height: 1em;
+  font-weight: 400;
+}
+.works.pinned .wprog {
+  display: grid;
+}
+
+/* ------------------------------------------------------------------
+   Proof: a bone-white chapter with the coin on a soft floor
+------------------------------------------------------------------- */
+.proof {
+  --bone: #ebe7df;
+  --bone-2: #dfdad0;
+  --ink-2: #57544e;
+  background: var(--bone);
+  color: var(--ink);
+}
+.proof .ch,
+.proof .hint,
+.proof .now p {
+  color: var(--ink-2);
+}
+.proof .ch b,
+.proof .now .k {
+  color: var(--accent);
+}
+.proof ol {
+  border-top-color: var(--bone-2);
+}
+.proof ol button {
+  color: var(--ink-2);
+  border-bottom-color: var(--bone-2);
+}
+.proof ol button:hover,
+.proof ol button[aria-current="true"] {
+  color: var(--ink);
+}
+.proof .now h3 .w > span {
+  animation: word-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes word-up {
+  from {
+    transform: translateY(110%);
+  }
+}
+.coin-stage {
+  container-type: size;
+  overflow: clip;
+}
+.coin-stage canvas {
+  z-index: 2;
+}
+.coin-stage .ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 84cqmin;
+  font-weight: 700;
+  letter-spacing: -0.07em;
+  line-height: 1;
+  color: var(--bone-2);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: ghost-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.coin-stage .ghost sup {
+  align-self: center;
+  translate: 0 -0.55em;
+  font-size: 0.34em;
+  letter-spacing: -0.02em;
+}
+@keyframes ghost-in {
+  from {
+    transform: translateY(18%) scale(0.96);
+    opacity: 0;
+  }
+}
+.coin-stage .ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 86cqmin;
+  height: 86cqmin;
+  translate: -50% -50%;
+  overflow: visible;
+  z-index: 1;
+  pointer-events: none;
+}
+.ring .track {
+  fill: none;
+  stroke: var(--bone-2);
+  stroke-width: 0.6;
+}
+.ring .seg path {
+  fill: none;
+  stroke: #c9c3b7;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  transition: stroke 0.6s var(--ease-out), stroke-width 0.6s var(--ease-out);
+}
+.ring .seg.done path {
+  stroke: var(--ink-2);
+}
+.ring .seg.on path {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+}
+.ring .seg text {
+  font-family: var(--mono);
+  font-size: 5px;
+  letter-spacing: 0.1em;
+  fill: #a59f93;
+  text-anchor: middle;
+  transition: fill 0.4s;
+}
+.ring .seg.on text {
+  fill: var(--accent);
+}
+.ring .pip {
+  transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ring .pip circle {
+  fill: var(--accent);
+}
+.coin-stage .wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 66cqmin;
+  height: 66cqmin;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: shock 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes shock {
+  from {
+    transform: scale(0.9);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+.coin-stage .hint {
+  z-index: 3;
+}
+.proof .coin-fallback span {
+  border-color: var(--ink-2);
+  color: var(--ink);
 }
