@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CODE_LINES } from "@/lib/code-lines";
 import { person } from "@/lib/content";
-import { finePointer, reducedMotion } from "@/lib/motion";
+import { finePointer, lowPower, reducedMotion, scrolling } from "@/lib/motion";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -148,6 +148,7 @@ export default function Hero() {
       h1.style.setProperty("--hw", `${hr.width}px`);
       for (const w of words) w.style.setProperty("--ox", `${w.getBoundingClientRect().left - hr.left}px`);
     };
+    const lite = lowPower();
     let dim: HTMLCanvasElement;
     let lit: HTMLCanvasElement;
     let blue: HTMLCanvasElement;
@@ -194,7 +195,7 @@ export default function Hero() {
       const rect = canvas.getBoundingClientRect();
       W = Math.max(1, Math.round(rect.width));
       H = Math.max(1, Math.round(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
       canvas.width = W * dpr;
       canvas.height = H * dpr;
       scratch.width = W * dpr;
@@ -422,6 +423,13 @@ export default function Hero() {
 
     const frame = (now: number) => {
       raf = 0;
+      // On phones the field holds its last frame while a finger moves the
+      // page, so the scroll gets the whole frame budget. The opening still plays.
+      if (lite && !still && now - t0 > 1300 && scrolling()) {
+        prev = now;
+        if (visible) raf = requestAnimationFrame(frame);
+        return;
+      }
       const t = (now - t0) / 1000;
       const dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
       prev = now;
@@ -437,7 +445,7 @@ export default function Hero() {
       const printed = tp >= 1 ? rows : Math.floor((1 - (1 - tp) * (1 - tp)) * rows);
       const scanY = tp >= 1 ? H : gy0 + printed * lh;
       if (!nameBaked && tn >= 1) bakeName();
-      if (frameNo++ % 4 === 0 || intro < 1) {
+      if (frameNo++ % (lite ? 8 : 4) === 0 || intro < 1) {
         // Slow drifting light over the code.
         const glows = [
           [W * 0.16 + Math.sin(t * 0.21) * W * 0.06, H * 0.8 + Math.cos(t * 0.17) * 40, W * 0.2],
@@ -648,6 +656,10 @@ export default function Hero() {
     const onResize = () => {
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
+        // Phones fire resize when the address bar slides in or out; the hero
+        // keeps its size then, so there is nothing to rebuild.
+        const r = canvas.getBoundingClientRect();
+        if (Math.round(r.width) === W && Math.abs(Math.round(r.height) - H) < 2) return;
         build();
         if (!still) measureWords();
         frame(performance.now());

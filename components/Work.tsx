@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { projects, type Panel, type Project, type RealShot } from "@/lib/content";
-import { finePointer, reducedMotion } from "@/lib/motion";
+import { finePointer, lowPower, reducedMotion } from "@/lib/motion";
 import { getLenis, glideTo } from "@/lib/scroll";
 import { MovementDiagram, PeerLockDiagram } from "./Diagram";
 import { drawings } from "./Drawings";
@@ -354,6 +354,13 @@ export default function Work() {
 
     // Narrow screens: projects stack, and each one assembles as it arrives.
     mm.add("(max-width: 1100px)", () => {
+      // A project's looping details (equaliser, progress bars...) only run
+      // while it is on screen, so five sets never animate at once.
+      const seen = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("on", e.isIntersecting)), { rootMargin: "10% 0px" });
+      all.forEach((p) => seen.observe(p.slide));
+      // Phones reveal panels with a slide and fade, which the GPU handles on
+      // its own; the clip-path wipe repaints every frame.
+      const lite = lowPower();
       all.forEach((p) => {
         const tl = gsap.timeline({
           defaults: { ease: "power3.out" },
@@ -361,18 +368,21 @@ export default function Work() {
             trigger: p.slide,
             start: "top 78%",
             toggleActions: "play none none reverse",
-            onToggle: (self) => p.slide.classList.toggle("on", self.isActive || self.progress > 0),
           },
         });
         tl.from(p.chars, { yPercent: 115, stagger: 0.025, duration: 0.7 }, 0)
           .from(p.head, { y: 20, autoAlpha: 0, duration: 0.6 }, 0.15);
         p.panels.forEach((panel, j) => {
-          tl.fromTo(panel, { clipPath: "inset(100% 0% 0% 0% round 3px)" }, { clipPath: "inset(0% 0% 0% 0% round 3px)", duration: 0.9, ease: "power3.inOut" }, 0.2 + j * 0.12);
+          if (lite) tl.fromTo(panel, { y: 48, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8 }, 0.2 + j * 0.1);
+          else tl.fromTo(panel, { clipPath: "inset(100% 0% 0% 0% round 3px)" }, { clipPath: "inset(0% 0% 0% 0% round 3px)", duration: 0.9, ease: "power3.inOut" }, 0.2 + j * 0.12);
         });
         tl.from(p.caption, { y: 16, autoAlpha: 0, duration: 0.5 }, 0.7);
         typeOn(tl, p, 0.8, 1.4);
       });
-      return resetTyped;
+      return () => {
+        seen.disconnect();
+        resetTyped();
+      };
     });
 
     return () => mm.revert();

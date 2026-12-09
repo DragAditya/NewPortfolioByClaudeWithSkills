@@ -4,11 +4,13 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
 import { coins, type Coin } from "@/lib/content";
-import { finePointer, reducedMotion, wideLayout } from "@/lib/motion";
+import { finePointer, lowPower, reducedMotion, scrolling, wideLayout } from "@/lib/motion";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const S = 2048;
+// Coin texture size. Phones get 1024: the coin is small there, and five
+// coins of 2048px maps would take hundreds of MB of graphics memory.
+let S = 2048;
 
 /**
  * Draws one coin face as a mask: white is the raised design, black is the
@@ -175,6 +177,8 @@ export default function Proof() {
     let disposed = false;
     const cleanups: Array<() => void> = [];
     const still = reducedMotion();
+    const lite = lowPower();
+    S = lite ? 1024 : 2048;
     const shared = { target: 0, entry: still ? 1 : 0, toss: 0 };
     // The coin's turn is a tween, not a chase: it eases in, crosses side-on
     // at full speed (where the face swaps) and eases out. A new request
@@ -224,9 +228,24 @@ export default function Proof() {
       gsap.to(shared, { toss: shared.toss + 1, duration: 1.1, ease: "expo.out" });
     };
 
+    // Setup is split into small steps. Between steps it waits for a quiet
+    // moment, and on phones for the finger to stop scrolling, so no single
+    // frame carries the whole cost.
+    const calm = () =>
+      new Promise<void>((resolve) => {
+        const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+        const go = () => {
+          if (lite && scrolling()) window.setTimeout(go, 140);
+          else if (ric) ric(() => resolve(), { timeout: 400 });
+          else window.setTimeout(resolve, 30);
+        };
+        go();
+      });
+
     const init = async () => {
       const THREE = await import("three");
       await (document.fonts?.ready ?? Promise.resolve());
+      await calm();
       if (disposed) return;
 
       const canvas = document.createElement("canvas");
@@ -261,6 +280,12 @@ export default function Proof() {
       box(3, 10, [-8, -1, 2], 0xffffff, 1.4);
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envTex = pmrem.fromScene(studio, 0.015).texture;
+      await calm();
+      if (disposed) {
+        pmrem.dispose();
+        renderer.dispose();
+        return;
+      }
 
       const scene = new THREE.Scene();
       scene.environment = envTex;
@@ -268,7 +293,7 @@ export default function Proof() {
       camera.position.set(0, 0, 12);
 
       const sans = getComputedStyle(document.body).getPropertyValue("--font-geist-sans").trim() || "sans-serif";
-      const aniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+      const aniso = Math.min(lite ? 4 : 16, renderer.capabilities.getMaxAnisotropy());
       const tex = (c: HTMLCanvasElement, srgb: boolean) => {
         const t = new THREE.CanvasTexture(c);
         t.anisotropy = aniso;
@@ -289,12 +314,18 @@ export default function Proof() {
         return f;
       };
       build(0);
+      await calm();
+      if (disposed) return;
       const idle = (cb: () => void) => {
         const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
         return ric ? ric(cb, { timeout: 600 }) : window.setTimeout(cb, 60);
       };
-      const buildRest = (i: number) => {
+      const buildRest = (i: number): void => {
         if (disposed || i >= coins.length) return;
+        if (lite && scrolling()) {
+          window.setTimeout(() => buildRest(i), 160);
+          return;
+        }
         build(i);
         idle(() => buildRest(i + 1));
       };
@@ -381,7 +412,7 @@ export default function Proof() {
       let prev = t0;
 
       // Start sharp; if this machine can't keep up, drop the resolution a notch.
-      let dprCap = 2;
+      let dprCap = lite ? 1.5 : 2;
       let slow = 0;
       let frames = 0;
       const size = () => {
@@ -400,6 +431,11 @@ export default function Proof() {
         const t = (now - t0) / 1000;
         const dt = Math.min(0.05, (now - prev) / 1000);
         prev = now;
+        if (lite && !still && scrolling() && !gsap.isTweening(motion)) {
+          prev = now;
+          if (visible) raf = requestAnimationFrame(render);
+          return;
+        }
         const p = motion.p;
         if (!still && dprCap > 1.25 && dt > 0) {
           frames++;
@@ -469,7 +505,12 @@ export default function Proof() {
 
       size();
       // Compile the shaders now rather than on the first visible frame.
-      renderer.compile(scene, camera);
+      await calm();
+      if (disposed) return;
+      // compileAsync lets the GPU driver build shaders in the background
+      // where it supports that, instead of stalling the page.
+      await renderer.compileAsync(scene, camera);
+      if (disposed) return;
       render(performance.now());
 
       const ro = new ResizeObserver(() => {
@@ -573,10 +614,20 @@ export default function Proof() {
       near.disconnect();
       init();
     };
-    const near = new IntersectionObserver(([en]) => en.isIntersecting && start(), { rootMargin: "150% 0px 150% 0px" });
+    // On phones, wait for a pause in scrolling before doing the heavy setup.
+    const startCalm = () => (disposed ? undefined : lite && scrolling() ? window.setTimeout(startCalm, 160) : start());
+    const near = new IntersectionObserver(([en]) => en.isIntersecting && startCalm(), { rootMargin: lite ? "80% 0px 80% 0px" : "150% 0px 150% 0px" });
     near.observe(sec);
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    const idleId = window.setTimeout(() => (ric ? ric(start, { timeout: 2000 }) : start()), 2500);
+    // Phones build the coins only once you get close, so the work never lands
+    // while you're scrolling the top of the page.
+    // Loading the 3D library is one block of work that can't be split, so
+    // phones do it early, in a still moment while you're reading the top of
+    // the page, instead of in the middle of a swipe later on.
+    const preload = () => (disposed ? undefined : scrolling() ? window.setTimeout(preload, 200) : void import("three"));
+    const idleId = lite
+      ? window.setTimeout(() => (ric ? ric(preload, { timeout: 2000 }) : preload()), 2200)
+      : window.setTimeout(() => (ric ? ric(start, { timeout: 2000 }) : start()), 2500);
     cleanups.push(() => {
       near.disconnect();
       window.clearTimeout(idleId);

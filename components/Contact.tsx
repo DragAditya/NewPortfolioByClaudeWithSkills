@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { person } from "@/lib/content";
-import { reducedMotion } from "@/lib/motion";
+import { lowPower, reducedMotion, scrolling } from "@/lib/motion";
 import { getLenis } from "@/lib/scroll";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -62,6 +62,7 @@ export default function Contact() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const still = reducedMotion();
+    const lite = lowPower();
     let W = 0;
     let H = 0;
     let dpr = 1;
@@ -83,7 +84,7 @@ export default function Contact() {
       const r = canvas.getBoundingClientRect();
       W = r.width;
       H = r.height;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 2);
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
     };
@@ -381,6 +382,11 @@ export default function Contact() {
 
     const draw = (now: number) => {
       raf = 0;
+      if (lite && !still && scrolling()) {
+        prev = now;
+        if (visible) raf = requestAnimationFrame(draw);
+        return;
+      }
       t = still ? 0 : (now - t0) / 1000;
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;
