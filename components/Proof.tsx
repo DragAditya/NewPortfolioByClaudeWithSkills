@@ -624,7 +624,7 @@ export default function Proof() {
     };
     // On phones, wait for a pause in scrolling before doing the heavy setup.
     const startCalm = () => (disposed ? undefined : lite && scrolling() ? window.setTimeout(startCalm, 160) : start());
-    const near = new IntersectionObserver(([en]) => en.isIntersecting && startCalm(), { rootMargin: lite ? "80% 0px 80% 0px" : "150% 0px 150% 0px" });
+    const near = new IntersectionObserver(([en]) => en.isIntersecting && startCalm(), { rootMargin: "150% 0px 150% 0px" });
     near.observe(sec);
     const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
     // Phones build the coins only once you get close, so the work never lands
@@ -632,9 +632,12 @@ export default function Proof() {
     // Loading the 3D library is one block of work that can't be split, so
     // phones do it early, in a still moment while you're reading the top of
     // the page, instead of in the middle of a swipe later on.
-    const preload = () => (disposed ? undefined : scrolling() ? window.setTimeout(preload, 200) : void import("three"));
+    // Then they carry on and build the coins straight away, one small step
+    // per quiet moment, so the coin is ready long before you reach it.
+    const preload = () =>
+      disposed ? undefined : scrolling() ? window.setTimeout(preload, 200) : void import("three").then(() => startCalm());
     const idleId = lite
-      ? window.setTimeout(() => (ric ? ric(preload, { timeout: 2000 }) : preload()), 2200)
+      ? window.setTimeout(() => (ric ? ric(preload, { timeout: 1500 }) : preload()), 1600)
       : window.setTimeout(() => (ric ? ric(start, { timeout: 2000 }) : start()), 2500);
     cleanups.push(() => {
       near.disconnect();

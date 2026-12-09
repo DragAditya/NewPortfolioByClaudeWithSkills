@@ -138,6 +138,10 @@ export default function Hero() {
     let W = 0;
     let H = 0;
     let dpr = 1;
+    let tick = 0;
+    let swipeMs = 0;
+    let swipeN = 0;
+    let holdOnScroll = false;
     // The headline words share the sweep: each word knows its offset in the
     // hero, and --b moves the light band across all of them at once.
     const heroEl = canvas.closest("section")!;
@@ -425,12 +429,22 @@ export default function Hero() {
 
     const frame = (now: number) => {
       raf = 0;
-      // On phones the field holds its last frame while a finger moves the
-      // page, so the scroll gets the whole frame budget. The opening still plays.
+      // On phones the field keeps moving while a finger moves the page, as
+      // long as the phone keeps up. It times its own frames during swipes:
+      // if they run slow, it holds still while scrolling from then on, so
+      // the scroll itself always stays smooth.
+      const gap = now - tick;
+      tick = now;
       if (lite && !still && now - t0 > 1300 && scrolling()) {
-        prev = now;
-        if (visible) raf = requestAnimationFrame(frame);
-        return;
+        if (!holdOnScroll && gap < 200) {
+          swipeMs = swipeN ? swipeMs * 0.75 + gap * 0.25 : gap;
+          if (++swipeN > 6 && swipeMs > 24) holdOnScroll = true;
+        }
+        if (holdOnScroll) {
+          prev = now;
+          if (visible) raf = requestAnimationFrame(frame);
+          return;
+        }
       }
       const t = (now - t0) / 1000;
       const dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
