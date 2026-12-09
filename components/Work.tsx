@@ -372,12 +372,23 @@ export default function Work() {
         });
         tl.from(p.chars, { yPercent: 115, stagger: 0.025, duration: 0.7 }, 0)
           .from(p.head, { y: 20, autoAlpha: 0, duration: 0.6 }, 0.15);
-        p.panels.forEach((panel, j) => {
-          if (lite) tl.fromTo(panel, { y: 48, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8 }, 0.2 + j * 0.1);
-          else tl.fromTo(panel, { clipPath: "inset(100% 0% 0% 0% round 3px)" }, { clipPath: "inset(0% 0% 0% 0% round 3px)", duration: 0.9, ease: "power3.inOut" }, 0.2 + j * 0.12);
+        // On a phone the panels and the note are stacked far below the title,
+        // so each one waits until it is actually on screen to come in.
+        const own = (el: HTMLElement) =>
+          gsap.timeline({
+            defaults: { ease: "power3.out" },
+            scrollTrigger: { trigger: el, start: "top 88%", toggleActions: "play none none reverse" },
+          });
+        p.panels.forEach((panel) => {
+          const pt = own(panel);
+          if (lite) pt.fromTo(panel, { y: 48, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8 });
+          else pt.fromTo(panel, { clipPath: "inset(100% 0% 0% 0% round 3px)" }, { clipPath: "inset(0% 0% 0% 0% round 3px)", duration: 0.9, ease: "power3.inOut" });
         });
-        tl.from(p.caption, { y: 16, autoAlpha: 0, duration: 0.5 }, 0.7);
-        typeOn(tl, p, 0.8, 1.4);
+        if (p.caption) {
+          const ct = own(p.caption);
+          ct.from(p.caption, { y: 16, autoAlpha: 0, duration: 0.5 }, 0);
+          typeOn(ct, p, 0.15, 1.4);
+        }
       });
       return () => {
         seen.disconnect();

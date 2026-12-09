@@ -62,8 +62,8 @@ export function PeerLockDiagram() {
       <Box x={200} y={24} w={200} h={62} title="Signalling relay" sub="SEES: HASHED TOPIC ONLY" />
       <Box x={20} y={176} w={180} h={62} title="Browser A" sub="YJS DOCUMENT" />
       <Box x={400} y={176} w={180} h={62} title="Browser B" sub="YJS DOCUMENT" />
-      <Arrow id="pl" d="M110 172 C 110 110, 170 70, 196 60" dashed label="1 · find peers" lx={118} ly={112} />
-      <Arrow id="pl" d="M490 172 C 490 110, 430 70, 404 60" dashed label="1 · find peers" lx={482} ly={112} />
+      <Arrow id="pl" d="M110 172 C 110 110, 170 70, 196 60" dashed label="1 · find peers" lx={58} ly={112} />
+      <Arrow id="pl" d="M490 172 C 490 110, 430 70, 404 60" dashed label="1 · find peers" lx={542} ly={112} />
       <Arrow id="pl" d="M204 200 L 396 200" accent label="2 · encrypted WebRTC" lx={300} ly={190} />
       <Arrow id="pl" d="M396 216 L 204 216" accent />
       <text x={300} y={236} fill="var(--dg-soft)" fontSize={10.5} fontFamily="var(--font-geist-mono)" letterSpacing="0.06em" textAnchor="middle">
@@ -91,13 +91,13 @@ export function MovementDiagram() {
       <Box x={20} y={40} w={170} h={62} title="Browser" sub="STUDIO UPLOAD" />
       <Box x={410} y={40} w={170} h={62} title="Private B2 bucket" sub="ORIGINAL IMAGE" accent />
       <Box x={20} y={196} w={170} h={62} title="API on Vercel" sub="EXPRESS + TRPC" />
-      <Box x={230} y={196} w={170} h={62} title="Processing" sub="THUMBS · SHA-256 · VISUAL" />
+      <Box x={230} y={196} w={170} h={62} title="Processing" sub="THUMBS + HASHES" />
       <Box x={410} y={196} w={170} h={62} title="TiDB" sub="ALBUMS + INDEX" />
       <Box x={230} y={318} w={170} h={62} title="Needs Review" sub="POSSIBLE DUPLICATES" />
-      <Arrow id="mv" d="M105 106 L 105 192" dashed label="1 · ask for a URL" lx={150} ly={152} />
+      <Arrow id="mv" d="M105 106 L 105 192" dashed label="1 · ask for a URL" lx={176} ly={152} />
       <Arrow id="mv" d="M194 64 L 406 64" accent label="2 · upload straight to storage" lx={300} ly={54} />
       <Arrow id="mv" d="M194 227 L 226 227" />
-      <Arrow id="mv" d="M495 106 C 495 150, 360 150, 330 192" dashed label="3 · process" lx={430} ly={146} />
+      <Arrow id="mv" d="M495 106 C 495 150, 360 150, 330 192" dashed label="3 · process" lx={540} ly={150} />
       <Arrow id="mv" d="M404 227 L 406 227" />
       <Arrow id="mv" d="M315 262 L 315 314" label="match?" lx={350} ly={292} />
     </svg>

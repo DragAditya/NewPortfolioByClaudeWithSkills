@@ -194,11 +194,11 @@ export function FitosDesk() {
       <rect x="512" y="40" width="108" height="28" rx="8" fill={F.indigo} />
       <T x={566} y={58} s={11} w={600} c="#FFFFFF" a="middle">+ Add member</T>
       {stats.map(([k, v], i) => (
-        <g key={k} transform={`translate(${20 + i * 152} 80)`} className="dw-rise" style={{ animationDelay: `${i * 0.08}s` }}>
+        <g key={k} transform={`translate(${20 + i * 152} 80)`}><g className="dw-rise" style={{ animationDelay: `${i * 0.08}s` }}>
           <rect width="140" height="76" rx="10" fill={F.card} stroke={F.line} />
           <T x={14} y={24} s={10.5} c={F.muted}>{k}</T>
           <T x={14} y={58} s={24} w={600} c={F.text}>{v}</T>
-        </g>
+        </g></g>
       ))}
       <g transform="translate(20 172)">
         <rect width="600" height="236" rx="14" fill={F.desk} stroke={F.deskLine} />
@@ -209,7 +209,7 @@ export function FitosDesk() {
         <line x1="0" y1="52" x2="600" y2="52" stroke={F.deskLine} />
         <g transform="translate(46 100)">
           <circle r="22" fill="none" stroke={F.deskLine} strokeWidth="3" />
-          <circle r="22" fill="none" stroke={F.indigoSoft} strokeWidth="3" strokeDasharray="138.2" className="dw-ring" transform="rotate(-90)" />
+          <circle r="22" fill="none" stroke={F.indigoSoft} strokeWidth="3" strokeDasharray="138.2" className="dw-ring" style={{ transformOrigin: "center", transform: "rotate(-90deg)" }} />
           <T x={0} y={4} s={11} w={600} a="middle" mono>60s</T>
         </g>
         <T x={84} y={94} s={9.5} c={F.indigoSoft} mono>ROTATING ACCESS CODE</T>
@@ -233,7 +233,7 @@ export function FitosMember() {
       <T x={40} y={86} s={9} w={600} c="#FFFFFF" a="middle">RK</T>
       <T x={60} y={74} s={8.5} c={F.muted} mono>GOOD EVENING</T>
       <T x={60} y={94} s={17} w={600} c={F.text}>Riya</T>
-      <g transform="translate(24 108)" className="dw-rise">
+      <g transform="translate(24 108)"><g className="dw-rise">
         <rect width="192" height="132" rx="14" fill={F.card} stroke={F.line} />
         <T x={14} y={24} s={8.5} c={F.indigo} mono>YOUR MEMBERSHIP</T>
         <rect x="132" y="12" width="48" height="18" rx="9" fill={F.greenBg} />
@@ -246,7 +246,7 @@ export function FitosMember() {
         <T x={54} y={113} s={10.5} c="#FFFFFF" a="middle" w={600}>Check in</T>
         <rect x="100" y="96" width="78" height="26" rx="8" fill={F.card} stroke={F.line} />
         <T x={139} y={113} s={10.5} a="middle" c={F.text}>Details</T>
-      </g>
+      </g></g>
       <g transform="translate(24 252)">
         <rect width="92" height="62" rx="12" fill={F.card} stroke={F.line} />
         <T x={12} y={32} s={20} w={600} c={F.text}>10</T>
@@ -326,22 +326,22 @@ export function AskChat() {
       <T x={86} y={71} s={10} c={A.muted}>Gemini API · your own key</T>
       <line x1="20" y1="92" x2="400" y2="92" stroke={A.line} />
       {chips.map((c, i) => (
-        <g key={c} transform={`translate(40 ${110 + i * 34})`} className="dw-rise" style={{ animationDelay: `${i * 0.07}s` }}>
+        <g key={c} transform={`translate(40 ${110 + i * 34})`}><g className="dw-rise" style={{ animationDelay: `${i * 0.07}s` }}>
           <rect width={c.length * 6.4 + 24} height="26" rx="13" fill={i === 0 ? A.chip : "none"} stroke={i === 0 ? A.indigo : A.chipLine} />
           <T x={12} y={17} s={11} c={i === 0 ? A.chipText : "#B8BFE6"}>{c}</T>
-        </g>
+        </g></g>
       ))}
       {/* the question, then the answer being written */}
-      <g transform="translate(180 262)" className="dw-ask">
+      <g transform="translate(180 262)"><g className="dw-ask">
         <rect width="200" height="30" rx="12" fill={A.bubble} />
         <T x={14} y={19} s={11} c="#FFFFFF">Summarize this document</T>
-      </g>
-      <g transform="translate(40 304)" className="dw-answer">
+      </g></g>
+      <g transform="translate(40 304)"><g className="dw-answer">
         <rect width="250" height="62" rx="12" fill={A.card} stroke={A.line} />
         <rect x="14" y="16" width="200" height="6" rx="3" fill={A.chipLine} className="dw-line" />
         <rect x="14" y="29" width="214" height="6" rx="3" fill={A.chipLine} className="dw-line" style={{ animationDelay: "0.25s" }} />
         <rect x="14" y="42" width="150" height="6" rx="3" fill={A.chipLine} className="dw-line" style={{ animationDelay: "0.5s" }} />
-      </g>
+      </g></g>
       <rect x="40" y="388" width="340" height="36" rx="18" fill={A.card} stroke={A.line} />
       <T x={58} y={410} s={11} c={A.dim}>Ask anything about your document…</T>
       <circle cx="362" cy="406" r="13" fill={A.bubble} />
