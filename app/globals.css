@@ -1859,13 +1859,3 @@ button {
   border-color: var(--ink-2);
   color: var(--ink);
 }
-
-/* Selected Work stays monochrome, so no project wears the site colour. */
-.works,
-.work-intro {
-  --accent: #ece9e3;
-  --accent-ink: #0d0d10;
-}
-.works .caption b {
-  color: #57544e;
-}
