@@ -8,8 +8,8 @@ const DIM = "#5E5D5A";
 const LINE = "#2E2E34";
 const CARD = "#141417";
 const INK = "#0A0A0C";
-const ACCENT = "#4361FF";
-const ACCENT_SOFT = "#A9B6FF";
+const ACCENT = "#ECE9E3";
+const ACCENT_SOFT = "#B9B6B0";
 const CREAM = "#F5F2EC";
 
 function T({ x, y, s = 12, c = FG, w = 500, mono = false, a = "start", children }: { x: number; y: number; s?: number; c?: string; w?: number; mono?: boolean; a?: "start" | "middle" | "end"; children: React.ReactNode }) {
@@ -36,7 +36,7 @@ export function NotchlyMusic() {
       <g className="dw-drop">
         <rect x="60" y="86" width="520" height="160" rx="34" fill="#050506" stroke="#26262c" />
         <rect x="84" y="110" width="112" height="112" rx="16" fill={ACCENT} />
-        <circle cx="140" cy="166" r="30" fill="#2B45D6" />
+        <circle cx="140" cy="166" r="30" fill="#3A3A40" />
         <circle cx="140" cy="166" r="9" fill={ACCENT} />
         <T x={216} y={130} s={17} w={600}>Midnight City (Extended Version)</T>
         <T x={216} y={150} s={12} c={MUTED}>M83 · Hurry Up, We&apos;re Dreaming</T>
@@ -68,7 +68,7 @@ export function NotchlyMusic() {
         {["Gemini", "Agents", "Clipboard"].map((l, i) => (
           <g key={l} transform={`translate(0 ${i * 30})`}>
             <rect width="110" height="22" rx="11" fill={i === 0 ? ACCENT : "#17171b"} stroke={i === 0 ? ACCENT : LINE} />
-            <T x={55} y={15} s={10.5} c={i === 0 ? CREAM : MUTED} a="middle">{l}</T>
+            <T x={55} y={15} s={10.5} c={i === 0 ? INK : MUTED} a="middle">{l}</T>
           </g>
         ))}
       </g>
@@ -89,7 +89,7 @@ export function NotchlyAgents() {
       <rect x="14" y="40" width="292" height="150" rx="14" fill={CARD} stroke={LINE} />
       <T x={30} y={68} s={14} w={600}>Claude</T>
       <rect x="244" y="54" width="46" height="20" rx="10" fill={ACCENT} />
-      <T x={267} y={68} s={10} c={CREAM} a="middle">Opus</T>
+      <T x={267} y={68} s={10} c={INK} a="middle">Opus</T>
       <T x={30} y={98} s={11} c={MUTED}>Session · 5h</T>
       <T x={290} y={98} s={11} c={ACCENT_SOFT} a="end" mono>38%</T>
       <rect x="30" y="106" width="260" height="6" rx="3" fill="#26262c" />
@@ -113,7 +113,7 @@ export function NotchlyAgents() {
       {agents.map((a, i) => (
         <g key={a.n} transform={`translate(14 ${306 + i * 38})`}>
           <rect width="292" height="30" rx="8" fill={i === 1 ? "#17171d" : "transparent"} stroke={i === 1 ? "#26262c" : "none"} />
-          <circle cx="12" cy="15" r="4" fill={i === 3 ? "#3FBF7F" : ACCENT} className={i === 3 ? "" : "dw-pulse"} style={{ animationDelay: `${i * 0.4}s` }} />
+          <circle cx="12" cy="15" r="4" fill={i === 3 ? "#B9B6B0" : ACCENT} className={i === 3 ? "" : "dw-pulse"} style={{ animationDelay: `${i * 0.4}s` }} />
           <T x={24} y={19} s={11.5} w={600}>{a.n}</T>
           <T x={110} y={19} s={11} c={MUTED}>{a.s}</T>
           <T x={286} y={19} s={10} c={DIM} mono a="end">{a.p}</T>
@@ -191,14 +191,14 @@ export function FitosDesk() {
         </g>
       ))}
       <g transform="translate(20 172)">
-        <rect width="600" height="236" rx="14" fill="#0B0B12" stroke="#262a44" />
-        <circle cx="26" cy="28" r="5" fill="#3FBF7F" className="dw-pulse" />
+        <rect width="600" height="236" rx="14" fill="#0A0A0C" stroke="#26262c" />
+        <circle cx="26" cy="28" r="5" fill="#B9B6B0" className="dw-pulse" />
         <T x={40} y={32} s={12} w={600}>Front desk check-in</T>
-        <rect x="532" y="16" width="52" height="22" rx="11" fill="none" stroke="#3FBF7F" />
-        <T x={558} y={31} s={10} c="#3FBF7F" a="middle">Live</T>
-        <line x1="0" y1="52" x2="600" y2="52" stroke="#262a44" />
+        <rect x="532" y="16" width="52" height="22" rx="11" fill="none" stroke="#B9B6B0" />
+        <T x={558} y={31} s={10} c="#B9B6B0" a="middle">Live</T>
+        <line x1="0" y1="52" x2="600" y2="52" stroke="#26262c" />
         <g transform="translate(46 100)">
-          <circle r="22" fill="none" stroke="#262a44" strokeWidth="3" />
+          <circle r="22" fill="none" stroke="#26262c" strokeWidth="3" />
           <circle r="22" fill="none" stroke={ACCENT_SOFT} strokeWidth="3" strokeDasharray="138.2" className="dw-ring" transform="rotate(-90)" />
           <T x={0} y={4} s={11} w={600} a="middle" mono>60s</T>
         </g>
@@ -224,14 +224,14 @@ export function FitosMember() {
       <g transform="translate(24 108)" className="dw-rise">
         <rect width="192" height="132" rx="14" fill={CARD} stroke={LINE} />
         <T x={14} y={24} s={8.5} c={ACCENT_SOFT} mono>YOUR MEMBERSHIP</T>
-        <rect x="132" y="12" width="48" height="18" rx="9" fill="none" stroke="#3FBF7F" />
-        <T x={156} y={25} s={9} c="#3FBF7F" a="middle">Active</T>
+        <rect x="132" y="12" width="48" height="18" rx="9" fill="none" stroke="#B9B6B0" />
+        <T x={156} y={25} s={9} c="#B9B6B0" a="middle">Active</T>
         <T x={14} y={50} s={14} w={600}>Annual Unlimited</T>
         <T x={14} y={68} s={9.5} c={MUTED}>24 Jun 2026 → 23 Jun 2027</T>
         <rect x="14" y="82" width="164" height="4" rx="2" fill="#26262c" />
         <rect x="14" y="82" width="54" height="4" rx="2" fill={ACCENT} className="dw-grow" />
         <rect x="14" y="96" width="80" height="26" rx="8" fill={ACCENT} />
-        <T x={54} y={113} s={10.5} c={CREAM} a="middle" w={600}>Check in</T>
+        <T x={54} y={113} s={10.5} c={INK} a="middle" w={600}>Check in</T>
         <rect x="100" y="96" width="78" height="26" rx="8" fill="none" stroke={LINE} />
         <T x={139} y={113} s={10.5} a="middle">Details</T>
       </g>
@@ -268,10 +268,10 @@ export function AskUpload() {
     <svg viewBox="0 0 420 460" className="dw" role="img" aria-labelledby="au-t">
       <title id="au-t">Drawing of the AskMyDocs upload screen: a drop zone that takes PDF, TXT, Markdown, CSV and Word files</title>
       <rect x="20" y="24" width="38" height="38" rx="10" fill={ACCENT} />
-      <rect x="31" y="33" width="16" height="20" rx="2" fill={CREAM} />
+      <rect x="31" y="33" width="16" height="20" rx="2" fill={INK} />
       <T x={70} y={50} s={18} w={600}>Ask</T>
       <T x={108} y={50} s={18} w={600} c={ACCENT_SOFT}>MyDocs</T>
-      <circle cx="372" cy="43" r="5" fill="#3FBF7F" className="dw-pulse" />
+      <circle cx="372" cy="43" r="5" fill="#B9B6B0" className="dw-pulse" />
       <rect x="20" y="84" width="380" height="250" rx="18" fill={CARD} stroke={LINE} />
       <T x={40} y={114} s={9.5} c={MUTED} mono>UPLOAD DOCUMENT</T>
       <rect x="40" y="130" width="340" height="140" rx="12" fill="none" stroke="#3a3a42" strokeDasharray="5 6" className="dw-dash" />
@@ -287,7 +287,7 @@ export function AskUpload() {
       <T x={210} y={256} s={10.5} c={MUTED} a="middle">or click to browse</T>
       {types.map((t, i) => (
         <g key={t} transform={`translate(${40 + i * 66} 288)`}>
-          <rect width="58" height="26" rx="8" fill="#101018" stroke="#2b3460" />
+          <rect width="58" height="26" rx="8" fill="#101013" stroke="#34343b" />
           <T x={29} y={17} s={10.5} c={ACCENT_SOFT} a="middle" w={600}>{t}</T>
         </g>
       ))}
@@ -305,8 +305,8 @@ export function AskChat() {
       <title id="ac-t">Drawing of the AskMyDocs chat: suggested questions, a question being asked and the answer arriving</title>
       <rect x="20" y="20" width="380" height="420" rx="20" fill={CARD} stroke={LINE} />
       <rect x="40" y="40" width="34" height="34" rx="9" fill={ACCENT} />
-      <circle cx="51" cy="57" r="2.2" fill={CREAM} />
-      <circle cx="57" cy="57" r="2.2" fill={CREAM} />
+      <circle cx="51" cy="57" r="2.2" fill={INK} />
+      <circle cx="57" cy="57" r="2.2" fill={INK} />
       <circle cx="63" cy="57" r="2.2" fill={CREAM} />
       <T x={86} y={55} s={13} w={600}>AskMyDocs</T>
       <T x={86} y={71} s={10} c={MUTED}>Gemini API · your own key</T>
@@ -320,7 +320,7 @@ export function AskChat() {
       {/* the question, then the answer being written */}
       <g transform="translate(180 262)" className="dw-ask">
         <rect width="200" height="30" rx="12" fill={ACCENT} />
-        <T x={14} y={19} s={11} c={CREAM}>Summarize this document</T>
+        <T x={14} y={19} s={11} c={INK}>Summarize this document</T>
       </g>
       <g transform="translate(40 304)" className="dw-answer">
         <rect width="250" height="62" rx="12" fill="#1b1b20" stroke={LINE} />
@@ -331,7 +331,7 @@ export function AskChat() {
       <rect x="40" y="388" width="340" height="36" rx="18" fill={INK} stroke={LINE} />
       <T x={58} y={410} s={11} c={DIM}>Ask anything about your document…</T>
       <circle cx="362" cy="406" r="13" fill={ACCENT} />
-      <path d="M357 400 l11 6 l-11 6 z" fill={CREAM} />
+      <path d="M357 400 l11 6 l-11 6 z" fill={INK} />
     </svg>
   );
 }

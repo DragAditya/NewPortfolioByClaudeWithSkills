@@ -5,8 +5,7 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { projects, type Panel, type Project, type RealShot } from "@/lib/content";
 import { finePointer, reducedMotion } from "@/lib/motion";
-import { getLenis } from "@/lib/scroll";
-import { stepThrough } from "@/lib/snap";
+import { getLenis, glideTo } from "@/lib/scroll";
 import { MovementDiagram, PeerLockDiagram } from "./Diagram";
 import { drawings } from "./Drawings";
 
@@ -315,12 +314,8 @@ export default function Work() {
       }
 
       const st = tl.scrollTrigger!;
-      const stepper = stepThrough(
-        st,
-        all.map((_, i) => i / (N - 1)),
-        1.25,
-      );
-      goto.current = stepper.goTo;
+      // Scrolling stays free. The switcher buttons glide to a project.
+      goto.current = (i: number) => glideTo(st.start + ((st.end - st.start) * i) / (N - 1), 1.2);
 
       // The stage leans a little toward the pointer; drawings shift for depth.
       const offs: Array<() => void> = [];
@@ -350,7 +345,6 @@ export default function Work() {
       }
 
       return () => {
-        stepper.kill();
         offs.forEach((f) => f());
         el.classList.remove("pinned");
         goto.current = () => {};
@@ -390,7 +384,7 @@ export default function Work() {
         <h2 id="work-title" data-split>
           Selected work
         </h2>
-        <p data-rise>Five things I built, each with how it works, the stack, and the part that was hardest to get right. One scroll moves one project.</p>
+        <p data-rise>Five things I built, each with how it works, the stack, and the part that was hardest to get right. Scroll to move through them, or pick one below.</p>
       </div>
       <div className="works" ref={root}>
         <div className="slides">

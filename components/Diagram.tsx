@@ -4,17 +4,17 @@
 const FG = "#ECE9E3";
 const MUTED = "#8C8A86";
 const LINE = "#3A3A40";
-const ACCENT = "#4361FF";
+const ACCENT = "#ECE9E3";
 
 function Box({ x, y, w, h, title, sub, accent = false }: { x: number; y: number; w: number; h: number; title: string; sub?: string; accent?: boolean }) {
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} rx={3} fill={accent ? ACCENT : "#141417"} stroke={accent ? ACCENT : LINE} />
-      <text x={x + 14} y={y + 26} fill={FG} fontSize={14} fontWeight={500} fontFamily="var(--font-geist-sans)">
+      <text x={x + 14} y={y + 26} fill={accent ? "#0D0D10" : FG} fontSize={14} fontWeight={500} fontFamily="var(--font-geist-sans)">
         {title}
       </text>
       {sub && (
-        <text x={x + 14} y={y + 46} fill={accent ? "#E3E8FF" : MUTED} fontSize={10.5} fontFamily="var(--font-geist-mono)" letterSpacing="0.06em">
+        <text x={x + 14} y={y + 46} fill={accent ? "#4A4843" : MUTED} fontSize={10.5} fontFamily="var(--font-geist-mono)" letterSpacing="0.06em">
           {sub}
         </text>
       )}
@@ -27,7 +27,7 @@ function Arrow({ id, d, dashed = false, label, lx, ly, accent = false }: { id: s
     <g>
       <path d={d} fill="none" stroke={accent ? ACCENT : MUTED} strokeWidth={1.4} strokeDasharray={dashed ? "4 5" : undefined} markerEnd={`url(#${id}-${accent ? "ah-a" : "ah"})`} />
       {label && (
-        <text x={lx} y={ly} fill={accent ? "#A9B6FF" : MUTED} fontSize={10.5} fontFamily="var(--font-geist-mono)" letterSpacing="0.06em" textAnchor="middle">
+        <text x={lx} y={ly} fill={accent ? "#B9B6B0" : MUTED} fontSize={10.5} fontFamily="var(--font-geist-mono)" letterSpacing="0.06em" textAnchor="middle">
           {label}
         </text>
       )}
@@ -63,7 +63,7 @@ export function PeerLockDiagram() {
       <Arrow id="pl" d="M490 172 C 490 110, 430 70, 404 60" dashed label="1 · find peers" lx={482} ly={112} />
       <Arrow id="pl" d="M204 200 L 396 200" accent label="2 · encrypted WebRTC" lx={300} ly={190} />
       <Arrow id="pl" d="M396 216 L 204 216" accent />
-      <text x={300} y={236} fill="#A9B6FF" fontSize={10.5} fontFamily="var(--font-geist-mono)" letterSpacing="0.06em" textAnchor="middle">
+      <text x={300} y={236} fill="#B9B6B0" fontSize={10.5} fontFamily="var(--font-geist-mono)" letterSpacing="0.06em" textAnchor="middle">
         TEXT + ROOM CHAT
       </text>
       <Box x={20} y={300} w={180} h={62} title="IndexedDB" sub="WORKS OFFLINE" />

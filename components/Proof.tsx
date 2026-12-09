@@ -5,7 +5,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { gsap } from "gsap";
 import { coins, type Coin } from "@/lib/content";
 import { finePointer, reducedMotion, wideLayout } from "@/lib/motion";
-import { stepThrough } from "@/lib/snap";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -144,7 +143,7 @@ export default function Proof() {
   const holder = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
   const [webgl, setWebgl] = useState(true);
-  const api = useRef<{ goTo: (i: number) => void; toss: () => void }>({ goTo: () => {}, toss: () => {} });
+  const api = useRef<{ goTo: (i: number) => void; step: (d: number) => void; toss: () => void }>({ goTo: () => {}, step: () => {}, toss: () => {} });
 
   useEffect(() => {
     const host = holder.current;
@@ -156,31 +155,36 @@ export default function Proof() {
     const shared = { target: 0, entry: still ? 1 : 0, toss: 0 };
     const N = coins.length;
 
-    // The pin is created straight away (not after three.js loads) so every
-    // ScrollTrigger below it measures the page correctly.
-    let st: ScrollTrigger | null = null;
-    if (wideLayout() && !still) {
-      st = ScrollTrigger.create({
-        trigger: sec,
-        start: "top top",
-        end: `+=${(N - 1) * 80}%`,
-        pin: true,
-        onUpdate: (self) => {
-          shared.target = self.progress * (N - 1);
-        },
-      });
-      const stepper = stepThrough(
-        st,
-        coins.map((_, i) => i / (N - 1)),
-        1.05,
-      );
-      api.current.goTo = stepper.goTo;
-      cleanups.push(() => stepper.kill());
-    } else {
-      api.current.goTo = (i: number) => {
-        shared.target = i;
-      };
-    }
+    // No pin: the coins never hold the page. They turn on their own while the
+    // section is on screen, and the list, arrow keys and drag pick one.
+    const wrap = (i: number) => ((i % N) + N) % N;
+    let touched = false;
+    api.current.goTo = (i: number) => {
+      touched = true;
+      const cur = Math.round(shared.target);
+      let d = wrap(i - cur);
+      if (d > N / 2) d -= N;
+      shared.target = cur + d;
+    };
+    api.current.step = (d: number) => {
+      touched = true;
+      shared.target = Math.round(shared.target) + d;
+    };
+    let onScreen = false;
+    const seen = new IntersectionObserver(([en]) => (onScreen = en.isIntersecting), { threshold: 0.5 });
+    seen.observe(sec);
+    const auto = window.setInterval(() => {
+      if (still || !onScreen || document.hidden) return;
+      if (touched) {
+        touched = false;
+        return;
+      }
+      shared.target = Math.round(shared.target) + 1;
+    }, 4200);
+    cleanups.push(() => {
+      seen.disconnect();
+      window.clearInterval(auto);
+    });
     // The coin drops in, spinning, while the section rises into view.
     if (!still) {
       const entry = ScrollTrigger.create({
@@ -197,7 +201,6 @@ export default function Proof() {
       if (still) return;
       gsap.to(shared, { toss: shared.toss + 1, duration: 1.1, ease: "expo.out" });
     };
-    cleanups.push(() => st?.kill());
 
     const init = async () => {
       const THREE = await import("three");
@@ -394,7 +397,7 @@ export default function Proof() {
         shadowMat.opacity = Math.max(0, 0.9 - lift * 0.25) * e;
         scene.environmentRotation.y = Math.sin(t * 0.25) * 0.5 * bob;
 
-        const next = Math.min(N - 1, Math.max(0, Math.floor((base - Math.PI / 2) / Math.PI) + 1));
+        const next = (((Math.floor((base - Math.PI / 2) / Math.PI) + 1) % N) + N) % N;
         if (next !== shown) {
           shown = next;
           const f = build(shown);
@@ -451,6 +454,14 @@ export default function Proof() {
       };
       const up = () => {
         if (dragging && moved < 4) api.current.toss();
+        // A long enough drag flips to the next coin and stays there.
+        const flips = Math.round(dragTarget / Math.PI);
+        if (dragging && flips) {
+          shared.target += flips;
+          p += flips;
+          drag -= flips * Math.PI;
+          api.current.step(0);
+        }
         dragging = false;
         dragTarget = 0;
         if (still) kick();
@@ -529,11 +540,11 @@ export default function Proof() {
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
-      api.current.goTo(Math.min(coins.length - 1, idx + 1));
+      api.current.step(1);
     }
     if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
       e.preventDefault();
-      api.current.goTo(Math.max(0, idx - 1));
+      api.current.step(-1);
     }
   };
 
@@ -618,7 +629,7 @@ export default function Proof() {
           </div>
         )}
         <p className="hint mono" aria-hidden="true">
-          One scroll, one coin
+          Turns on its own
           <br />
           Drag to spin · click to toss
         </p>

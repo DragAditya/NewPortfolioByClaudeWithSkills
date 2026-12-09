@@ -168,7 +168,7 @@ export default function Chrome() {
       </header>
 
       <nav aria-label="Chapters">
-        <ol className="rail">
+        <ol className={active === "proof" ? "rail on-light" : "rail"}>
           {chapters.map((c) => (
             <li key={c.id}>
               <a href={`#${c.id}`} aria-current={active === c.id ? "true" : undefined}>

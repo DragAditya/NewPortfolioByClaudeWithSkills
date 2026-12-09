@@ -188,7 +188,10 @@ button {
   align-items: flex-end;
   list-style: none;
   color: var(--fg);
-  mix-blend-mode: difference;
+  transition: color 0.4s var(--ease-out);
+}
+.rail.on-light {
+  color: var(--ink);
 }
 .rail a {
   display: flex;
@@ -1855,4 +1858,14 @@ button {
 .proof .coin-fallback span {
   border-color: var(--ink-2);
   color: var(--ink);
+}
+
+/* Selected Work stays monochrome, so no project wears the site colour. */
+.works,
+.work-intro {
+  --accent: #ece9e3;
+  --accent-ink: #0d0d10;
+}
+.works .caption b {
+  color: #57544e;
 }
