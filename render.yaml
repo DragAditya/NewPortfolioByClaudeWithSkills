@@ -1,0 +1,46 @@
+# Render Blueprint: deploys the portfolio as a static site.
+# One-click: https://render.com/deploy?repo=https://github.com/DragAditya/NewPortfolioByClaudeWithSkills
+services:
+  - type: web
+    runtime: static
+    name: aditya-wagh-portfolio
+    branch: claude/amazing-volta-sqam6i
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./out
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # The public address used for canonical links, the sitemap and the
+      # preview card. Change it if Render gives the site a different URL,
+      # or when a custom domain is added, then redeploy.
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://aditya-wagh-portfolio.onrender.com
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=63072000; includeSubDomains
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /_next/static/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /work/*
+        name: Cache-Control
+        value: public, max-age=604800

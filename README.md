@@ -17,6 +17,16 @@ npm run dev      # http://localhost:3000
 npm run build    # static site in ./out
 ```
 
+## Deploy on Render
+
+`render.yaml` describes the whole site as a Render static site: build command, publish folder (`out`), Node 22 and the security headers.
+
+1. Open https://render.com/deploy?repo=https://github.com/DragAditya/NewPortfolioByClaudeWithSkills and sign in with GitHub.
+2. Check the service name, then click **Deploy Blueprint**.
+3. If Render gives the site a different URL than `aditya-wagh-portfolio.onrender.com`, set `NEXT_PUBLIC_SITE_URL` to the real one under the service's **Environment** tab and redeploy. Do the same when you add a custom domain.
+
+Every push to `claude/amazing-volta-sqam6i` redeploys automatically.
+
 ## Notes
 
 - With "reduce motion" turned on, there's no smooth scrolling and no pinning, and every section shows its final state.
