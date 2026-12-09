@@ -21,7 +21,7 @@ Claude picks the right skill by itself; you don't need to name them.
 | 5 | GSAP skills | animator | greensock/gsap-skills (8 skills) | installed |
 | 6 | Emil Kowalski's skills | animator | emilkowalski/skills (22 skills) | installed |
 | 7 | Three.js skills | animator | cloudai-x/threejs-skills (13 skills) | installed |
-| 8 | ThreeUI | library | MengTo/threeui | not a skill: a React component package. Run `npm install @designcodeio/threeui` once this becomes a React project. Browse sections at threeui.com |
+| 8 | ThreeUI | library | MengTo/threeui | installed as an npm package (`@designcodeio/threeui`, with `react`, `react-dom` and `three` as its peers). It's a component library, not a skill. Run `npm install` after cloning. Browse sections at threeui.com |
 | 9 | Meng To's Skills | library | MengTo/Skills (263 skills) | installed; a few upstream skills were skipped because their SKILL.md has broken YAML |
 
 ## Workflow
