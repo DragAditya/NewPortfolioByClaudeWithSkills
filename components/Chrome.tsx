@@ -41,8 +41,13 @@ export default function Chrome() {
       ticking = true;
       requestAnimationFrame(() => {
         const y = window.scrollY;
-        nav.current?.classList.toggle("away", y > last + 2 && y > 160);
-        if (y < last - 2) nav.current?.classList.remove("away");
+        const el = nav.current;
+        if (el) {
+          // Hide only while moving down, show again only on a real move up.
+          if (y > last + 2 && y > 160) el.classList.add("away");
+          else if (y < last - 6 || y <= 160) el.classList.remove("away");
+          el.classList.toggle("solid", y > 80);
+        }
         last = y;
         ticking = false;
       });

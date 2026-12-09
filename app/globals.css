@@ -131,7 +131,15 @@ button {
   padding: 22px var(--pad);
   font-size: 14px;
   color: var(--fg);
-  transition: translate 0.45s var(--ease-out);
+  transition:
+    translate 0.45s var(--ease-out),
+    background-color 0.3s var(--ease-out),
+    padding 0.3s var(--ease-out);
+}
+.nav.solid {
+  padding-block: 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 .nav.away {
   translate: 0 -110%;
