@@ -23,11 +23,14 @@ export default function Chrome() {
       .filter((el): el is HTMLElement => Boolean(el));
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.id || "more");
       },
       { rootMargin: "-50% 0px -50% 0px" },
     );
     els.forEach((el) => io.observe(el));
+    // "Also built" sits between Proof and Contact and has no rail entry.
+    const more = document.querySelector(".more");
+    if (more) io.observe(more);
     return () => io.disconnect();
   }, []);
 

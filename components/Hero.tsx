@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CODE_LINES } from "@/lib/code-lines";
@@ -33,6 +33,43 @@ function Words({ text, className }: { text: string; className?: string }) {
   );
 }
 
+/** Local time where Aditya is, ticking. Rendered after mount only. */
+function Clock() {
+  const [now, setNow] = useState("");
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+    const tick = () => setNow(fmt.format(new Date()));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return <>{now ? `Jalgaon ${now} IST` : "Jalgaon, India"}</>;
+}
+
+/** Characters settle into the real text from left to right. */
+function scramble(el: HTMLElement, delay: number) {
+  const final = el.textContent ?? "";
+  const glyphs = "#$%&*+<>/=_01{}[];";
+  const dur = 1100;
+  let start = 0;
+  let raf = 0;
+  const tick = (now: number) => {
+    if (!start) start = now;
+    const p = Math.min(1, (now - start) / dur);
+    const settled = Math.floor(final.length * p);
+    let out = final.slice(0, settled);
+    for (let i = settled; i < final.length; i++) out += final[i] === " " ? " " : glyphs[(Math.random() * glyphs.length) | 0];
+    el.textContent = out;
+    if (p < 1) raf = requestAnimationFrame(tick);
+  };
+  const id = window.setTimeout(() => (raf = requestAnimationFrame(tick)), delay);
+  return () => {
+    window.clearTimeout(id);
+    cancelAnimationFrame(raf);
+    el.textContent = final;
+  };
+}
+
 export default function Hero() {
   const ref = useRef<HTMLCanvasElement>(null);
   const sec = useRef<HTMLElement>(null);
@@ -62,20 +99,31 @@ export default function Hero() {
       });
     }, el);
 
+    const scr = el.querySelector<HTMLElement>(".scr");
+    const unscramble = scr ? scramble(scr, 950) : () => {};
+
     let off = () => {};
     if (finePointer()) {
+      // The headline leans a little toward the pointer.
+      const h1 = el.querySelector<HTMLElement>("h1")!;
+      gsap.set(h1, { transformPerspective: 900, transformOrigin: "0% 100%" });
+      const rx = gsap.quickTo(h1, "rotationX", { duration: 1.2, ease: "power3.out" });
+      const ry = gsap.quickTo(h1, "rotationY", { duration: 1.2, ease: "power3.out" });
       const wrap = el.querySelector<HTMLElement>(".code")!;
       const qx = gsap.quickTo(wrap, "x", { duration: 1.4, ease: "power3.out" });
       const qy = gsap.quickTo(wrap, "y", { duration: 1.4, ease: "power3.out" });
       const move = (e: PointerEvent) => {
         qx((e.clientX / window.innerWidth - 0.5) * -18);
         qy((e.clientY / window.innerHeight - 0.5) * -12);
+        rx((e.clientY / window.innerHeight - 0.5) * -5);
+        ry((e.clientX / window.innerWidth - 0.5) * 7);
       };
       el.addEventListener("pointermove", move, { passive: true });
       off = () => el.removeEventListener("pointermove", move);
     }
     return () => {
       off();
+      unscramble();
       ctx.revert();
     };
   }, []);
@@ -90,6 +138,16 @@ export default function Hero() {
     let W = 0;
     let H = 0;
     let dpr = 1;
+    // The headline words share the sweep: each word knows its offset in the
+    // hero, and --b moves the light band across all of them at once.
+    const heroEl = canvas.closest("section")!;
+    const h1 = heroEl.querySelector<HTMLElement>("h1")!;
+    const words = Array.from(heroEl.querySelectorAll<HTMLElement>("h1 .w > span"));
+    const measureWords = () => {
+      const hr = heroEl.getBoundingClientRect();
+      h1.style.setProperty("--hw", `${hr.width}px`);
+      for (const w of words) w.style.setProperty("--ox", `${w.getBoundingClientRect().left - hr.left}px`);
+    };
     let dim: HTMLCanvasElement;
     let lit: HTMLCanvasElement;
     let blue: HTMLCanvasElement;
@@ -209,6 +267,8 @@ export default function Hero() {
     let ghostX = -9999;
     let ghostY = -9999;
     const flicks: { x: number; y: number; life: number }[] = [];
+    const decodes: { x: number; y: number; w: number; h: number; life: number }[] = [];
+    let sweeping = false;
     type Agent = { row: number; x: number; len: number; speed: number };
     const agents: Agent[] = [];
     const spawn = (a: Agent, anywhere: boolean) => {
@@ -344,18 +404,65 @@ export default function Hero() {
           });
         }
 
-        // Every few seconds a shine slides across the name.
-        const cycle = (t % 7) / 1.3;
-        if (cycle < 1) {
-          const [nx, ny, nw, nh] = nameBox;
-          const bx = nx - nh + (nw + nh * 2) * cycle;
-          queue(blueQ, [nx - 10, ny - 10, nw + 20, nh + 20], (x) => {
-            const g = x.createLinearGradient(bx - 120, ny + nh, bx + 120, ny);
+        // Every few seconds a slanted band of light sweeps the whole field,
+        // eased in and out. It wakes the dim code, flashes the name blue and
+        // runs on through the headline below.
+        const PERIOD = 5.5;
+        const DUR = 2.4;
+        const ph = ((t + 1.2) % PERIOD) / DUR;
+        if (ph < 1) {
+          const e = ph < 0.5 ? 4 * ph * ph * ph : 1 - Math.pow(-2 * ph + 2, 3) / 2;
+          const skew = H * 0.32;
+          const bw = Math.max(140, W * 0.09);
+          const bx = -bw - skew + (W + bw * 2 + skew * 2) * e;
+          const band = (x: CanvasRenderingContext2D, alpha: number, width: number) => {
+            x.save();
+            x.transform(1, 0, -skew / H, 1, skew, 0);
+            const g = x.createLinearGradient(bx - width, 0, bx + width, 0);
             g.addColorStop(0, "rgba(255,255,255,0)");
-            g.addColorStop(0.5, "rgba(255,255,255,0.9)");
+            g.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
             g.addColorStop(1, "rgba(255,255,255,0)");
             x.fillStyle = g;
-            x.fillRect(nx - 10, ny - 10, nw + 20, nh + 20);
+            x.fillRect(bx - width, 0, width * 2, H);
+            x.restore();
+          };
+          queue(litQ, [bx - bw, 0, bw * 2 + skew, H], (x) => band(x, 0.75, bw));
+          const [nx, ny, nw, nh] = nameBox;
+          queue(blueQ, [nx - 10, ny - 10, nw + 20, nh + 20], (x) => {
+            x.save();
+            x.beginPath();
+            x.rect(nx - 10, ny - 10, nw + 20, nh + 20);
+            x.clip();
+            band(x, 0.95, bw * 0.55);
+            x.restore();
+          });
+          const hy = H - 80;
+          h1.style.setProperty("--b", `${bx + ((H - hy) * skew) / H}px`);
+          sweeping = true;
+        } else if (sweeping) {
+          h1.style.setProperty("--b", "-400px");
+          sweeping = false;
+        }
+
+        // Now and then a block of code rewrites itself.
+        if (Math.random() < dt * 0.9) {
+          const cols = 8 + ((Math.random() * 18) | 0);
+          const rows = 1 + ((Math.random() * 3) | 0);
+          const rowsAll = Math.max(1, Math.floor((H - gy0) / lh));
+          const r0 = (Math.random() * rowsAll) | 0;
+          const c0 = (Math.random() * Math.max(1, (W - gx0) / cw - cols)) | 0;
+          decodes.push({ x: gx0 + c0 * cw, y: gy0 + r0 * lh, w: cols * cw, h: rows * lh, life: 0.55 });
+        }
+        for (const d of decodes) d.life -= dt;
+        while (decodes.length && decodes[0].life <= 0) decodes.shift();
+        for (const d of decodes) {
+          const a = d.life > 0.4 ? 1 : d.life / 0.4;
+          queue(blueQ, [d.x, d.y, d.w, d.h], (x) => {
+            for (let c = 0; c < d.w / cw; c++) {
+              if (Math.random() < 0.55) continue;
+              x.fillStyle = `rgba(255,255,255,${a})`;
+              x.fillRect(d.x + c * cw, d.y, cw, d.h);
+            }
           });
         }
 
@@ -457,6 +564,7 @@ export default function Hero() {
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         build();
+        if (!still) measureWords();
         frame(performance.now());
       }, 150);
     };
@@ -474,6 +582,11 @@ export default function Hero() {
     (document.fonts?.ready ?? Promise.resolve()).then(() => {
       if (cancelled) return;
       build();
+      if (!still) {
+        measureWords();
+        h1.style.setProperty("--b", "-400px");
+        h1.classList.add("shimmer");
+      }
       agents.length = 0;
       const count = W < 700 ? 3 : 5;
       for (let i = 0; i < count; i++) {
@@ -493,6 +606,7 @@ export default function Hero() {
 
     return () => {
       cancelled = true;
+      h1.classList.remove("shimmer");
       cancelAnimationFrame(raf);
       io.disconnect();
       const section = canvas.closest("section");
@@ -513,13 +627,20 @@ export default function Hero() {
           <span className="mask">
             <span data-hero-in>
               <span className="dotmark pulse" aria-hidden="true" />
-              {person.name} · {person.status}
+              <span className="scr">
+                {person.name} · {person.status}
+              </span>
             </span>
           </span>
         </span>
         <Words text="I build desktop apps, real-time tools and full-stack products," /> <Words text="and I ship them." className="muted" />
       </h1>
       <div className="hint mono" aria-hidden="true">
+        <span className="mask">
+          <span data-hero-in>
+            <Clock />
+          </span>
+        </span>
         <span className="mask">
           <span data-hero-in>Move to light it up · click to ripple</span>
         </span>

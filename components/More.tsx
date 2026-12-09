@@ -10,9 +10,12 @@ export default function More() {
       <p className="label mono" data-rise>Smaller projects</p>
       <div className="body">
         <ul className="olist" data-stagger>
-          {moreProjects.map((p) => (
+          {moreProjects.map((p, i) => (
             <li key={p.name}>
               <a href={p.href} target="_blank" rel="noopener noreferrer" data-cursor="Open ↗">
+                <i className="n mono" aria-hidden="true">
+                  {String(i + 1).padStart(2, "0")}
+                </i>
                 <strong>
                   <span>{p.name}</span>
                 </strong>
@@ -43,7 +46,14 @@ export default function More() {
         {stack.map((s) => (
           <div key={s.k}>
             <dt>{s.k}</dt>
-            <dd>{s.v}</dd>
+            <dd>
+              {s.v.split(", ").map((t, i, all) => (
+                <span key={t} className="tk">
+                  <span>{t}</span>
+                  {i < all.length - 1 ? ", " : ""}
+                </span>
+              ))}
+            </dd>
           </div>
         ))}
       </dl>

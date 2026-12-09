@@ -1808,8 +1808,31 @@ button {
   stroke: var(--ink-2);
 }
 .ring .seg.on path {
-  stroke: var(--accent);
+  stroke: #c9c3b7;
   stroke-width: 2.6;
+}
+.ring .seg.on path.fill {
+  stroke: var(--accent);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ring-fill linear forwards;
+}
+@keyframes ring-fill {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ring .pip.run {
+  transition: none;
+  animation: pip-run linear forwards;
+}
+@keyframes pip-run {
+  from {
+    transform: rotate(var(--a0));
+  }
+  to {
+    transform: rotate(var(--a1));
+  }
 }
 .ring .seg text {
   font-family: var(--mono);
@@ -1858,4 +1881,151 @@ button {
 .proof .coin-fallback span {
   border-color: var(--ink-2);
   color: var(--ink);
+}
+
+/* ------------------------------------------------------------------
+   Also built: rows answer the pointer
+------------------------------------------------------------------- */
+.olist a {
+  grid-template-columns: 36px minmax(160px, 1fr) 2.4fr auto;
+}
+.olist a .n {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  transition: color 0.3s var(--ease-out), translate 0.5s var(--ease-out);
+}
+.olist a::after,
+.stack div::after,
+.edu div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.olist a::after,
+.stack div::after {
+  bottom: -1px;
+}
+.edu div::before {
+  top: -1px;
+}
+.olist a:hover::after,
+.olist a:focus-visible::after,
+.stack div:hover::after,
+.edu div:hover::before {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+.olist a:hover .n {
+  color: var(--accent);
+  translate: 4px 0;
+}
+.olist a > span {
+  transition: color 0.3s var(--ease-out), translate 0.6s var(--ease-out);
+}
+.olist a:hover > span {
+  color: var(--fg);
+  translate: 6px 0;
+}
+.olist a em {
+  display: inline-block;
+  transition: color 0.2s, translate 0.3s var(--ease-out), rotate 0.5s var(--ease-out);
+}
+.olist a:hover em {
+  translate: 4px -4px;
+}
+.olist a,
+.edu div,
+.stack div {
+  transition: opacity 0.35s var(--ease-out), color 0.2s var(--ease-out);
+}
+@media (hover: hover) {
+  .olist:hover a:not(:hover),
+  .stack:hover div:not(:hover),
+  .edu:hover div:not(:hover) {
+    opacity: 0.4;
+  }
+}
+.edu div,
+.stack div {
+  position: relative;
+}
+.edu strong {
+  transition: translate 0.5s var(--ease-out), color 0.3s;
+}
+.edu div:hover strong {
+  translate: 6px 0;
+  color: var(--accent);
+}
+.stack dt {
+  transition: color 0.3s var(--ease-out), translate 0.5s var(--ease-out);
+}
+.stack div:hover dt {
+  color: var(--accent);
+  translate: 6px 0;
+}
+.stack .tk > span {
+  position: relative;
+  display: inline-block;
+  transition: color 0.2s, translate 0.3s var(--ease-out);
+}
+.stack .tk > span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.3s var(--ease-out);
+}
+.stack .tk > span:hover {
+  color: var(--accent);
+  translate: 0 -2px;
+}
+.stack .tk > span:hover::after {
+  transform: scaleX(1);
+}
+@media (max-width: 680px) {
+  .olist a {
+    grid-template-columns: 28px 1fr auto;
+  }
+  .olist a > span {
+    grid-column: 2 / -1;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Hero headline: the code field's light band runs through the words.
+   Each word paints a slice of one hero-wide band (see Hero.tsx).
+------------------------------------------------------------------- */
+.hero h1.shimmer .w > span {
+  --base: var(--fg);
+  color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    var(--base) calc(var(--b) - 110px),
+    #ffffff calc(var(--b) - 30px),
+    #c9d1ff var(--b),
+    #ffffff calc(var(--b) + 30px),
+    var(--base) calc(var(--b) + 110px)
+  );
+  background-size: var(--hw) 100%;
+  background-position: calc(var(--ox) * -1) 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+.hero h1.shimmer .w.muted > span {
+  --base: var(--muted);
+}
+.hero h1 {
+  will-change: transform;
 }

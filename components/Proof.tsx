@@ -144,6 +144,27 @@ export default function Proof() {
   const [idx, setIdx] = useState(0);
   const [webgl, setWebgl] = useState(true);
   const api = useRef<{ goTo: (i: number) => void; step: (d: number) => void; toss: () => void }>({ goTo: () => {}, step: () => {}, toss: () => {} });
+  // The coin turns every 3 seconds while the section is on screen; the ring
+  // fills to show when the next one is coming. Holding the coin pauses it.
+  const TURN_MS = 3000;
+  const [onScreen, setOnScreen] = useState(false);
+  const [hold, setHold] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const holdRef = useRef(setHold);
+  useEffect(() => setAuto(!reducedMotion()), []);
+  useEffect(() => {
+    const sec = section.current;
+    if (!sec) return;
+    const io = new IntersectionObserver(([en]) => setOnScreen(en.isIntersecting), { threshold: 0.45 });
+    io.observe(sec);
+    return () => io.disconnect();
+  }, []);
+  const running = auto && onScreen && !hold;
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setTimeout(() => api.current.step(1), TURN_MS);
+    return () => window.clearTimeout(id);
+  }, [idx, running]);
 
   useEffect(() => {
     const host = holder.current;
@@ -158,33 +179,15 @@ export default function Proof() {
     // No pin: the coins never hold the page. They turn on their own while the
     // section is on screen, and the list, arrow keys and drag pick one.
     const wrap = (i: number) => ((i % N) + N) % N;
-    let touched = false;
     api.current.goTo = (i: number) => {
-      touched = true;
       const cur = Math.round(shared.target);
       let d = wrap(i - cur);
       if (d > N / 2) d -= N;
       shared.target = cur + d;
     };
     api.current.step = (d: number) => {
-      touched = true;
       shared.target = Math.round(shared.target) + d;
     };
-    let onScreen = false;
-    const seen = new IntersectionObserver(([en]) => (onScreen = en.isIntersecting), { threshold: 0.5 });
-    seen.observe(sec);
-    const auto = window.setInterval(() => {
-      if (still || !onScreen || document.hidden) return;
-      if (touched) {
-        touched = false;
-        return;
-      }
-      shared.target = Math.round(shared.target) + 1;
-    }, 4200);
-    cleanups.push(() => {
-      seen.disconnect();
-      window.clearInterval(auto);
-    });
     // The coin drops in, spinning, while the section rises into view.
     if (!still) {
       const entry = ScrollTrigger.create({
@@ -440,6 +443,7 @@ export default function Proof() {
       let dragging = false;
       let moved = 0;
       const down = (ev: PointerEvent) => {
+        holdRef.current(true);
         dragging = true;
         moved = 0;
         startX = ev.clientX;
@@ -453,6 +457,7 @@ export default function Proof() {
         if (still) kick();
       };
       const up = () => {
+        holdRef.current(false);
         if (dragging && moved < 4) api.current.toss();
         // A long enough drag flips to the next coin and stays there.
         const flips = Math.round(dragTarget / Math.PI);
@@ -609,13 +614,18 @@ export default function Proof() {
             return (
               <g key={i} className={i === idx ? "seg on" : i < idx ? "seg done" : "seg"}>
                 <path d={d} />
+                {i === idx && running && <path key={`f${idx}`} d={d} pathLength={1} className="fill" style={{ animationDuration: `${TURN_MS}ms` }} />}
                 <text x={86 * Math.cos(am)} y={86 * Math.sin(am) + 2}>
                   {String(i + 1).padStart(2, "0")}
                 </text>
               </g>
             );
           })}
-          <g className="pip" style={{ transform: `rotate(${(idx + 0.5) * seg}deg)` }}>
+          <g
+            key={`p${idx}-${running}`}
+            className={running ? "pip run" : "pip"}
+            style={{ "--a0": `${idx * seg + 4}deg`, "--a1": `${(idx + 1) * seg - 4}deg`, transform: `rotate(${(idx + (running ? 0 : 0.5)) * seg + (running ? 4 : 0)}deg)`, animationDuration: `${TURN_MS}ms` } as React.CSSProperties}
+          >
             <circle cx="0" cy="-96" r="3.2" />
           </g>
         </svg>
@@ -629,7 +639,7 @@ export default function Proof() {
           </div>
         )}
         <p className="hint mono" aria-hidden="true">
-          Turns on its own
+          Next coin every 3 seconds
           <br />
           Drag to spin · click to toss
         </p>
