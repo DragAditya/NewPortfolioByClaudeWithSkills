@@ -1,0 +1,24 @@
+# Aditya Wagh · portfolio
+
+A one-page portfolio built with Next.js (static export), GSAP + ScrollTrigger, Lenis and Three.js.
+
+- **Intro:** the background is real source code from my projects, and my name is lit out of it. Move the cursor to light it up, click for a ripple.
+- **Work:** Notchly, FitOS, PeerLock, Movement and AskMyDocs, each as three panels: the idea, the real screens (or an architecture diagram), and the hardest part.
+- **Proof:** achievements as metal coins rendered in Three.js. Scroll and the coin flips to the next one; drag to spin it.
+- **Contact:** the blue dot floods the page.
+
+All facts live in `lib/content.ts` and come from my résumé, the project READMEs or the code.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # static site in ./out
+```
+
+## Notes
+
+- With "reduce motion" turned on, there's no smooth scrolling and no pinning, and every section shows its final state.
+- Below 1100px wide the chapters stop pinning and the panels stack.
+- `vercel.json` sets the security headers (CSP, HSTS, no framing, nosniff, referrer and permissions policies). The site has no forms, no database and no API keys.

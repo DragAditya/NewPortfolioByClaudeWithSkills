@@ -1,0 +1,48 @@
+import { moreProjects, stack } from "@/lib/content";
+
+export default function More() {
+  return (
+    <section className="more" aria-labelledby="more-title">
+      <h2 id="more-title">Also built</h2>
+
+      <p className="label mono">Smaller projects</p>
+      <div className="body">
+        <ul className="olist">
+          {moreProjects.map((p) => (
+            <li key={p.name}>
+              <a href={p.href} target="_blank" rel="noopener noreferrer" data-cursor="Open ↗">
+                <strong>{p.name}</strong>
+                <span>{p.what}</span>
+                <em aria-hidden="true">↗</em>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p className="label mono">Education</p>
+      <div className="body edu">
+        <div>
+          <strong>MCA</strong>
+          <span>RCPET&apos;s IMRD, Shirpur. Data structures, databases, software engineering and cloud computing.</span>
+          <span className="mono">2025 – 2027 · CGPA 9.23 (first year)</span>
+        </div>
+        <div>
+          <strong>BCA</strong>
+          <span>Pratap College (Autonomous), Jalgaon.</span>
+          <span className="mono">2022 – 2025 · CGPA 8.93</span>
+        </div>
+      </div>
+
+      <p className="label mono">What I work with</p>
+      <dl className="body stack">
+        {stack.map((s) => (
+          <div key={s.k}>
+            <dt>{s.k}</dt>
+            <dd>{s.v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
