@@ -3,15 +3,19 @@ import { moreProjects, stack } from "@/lib/content";
 export default function More() {
   return (
     <section className="more" aria-labelledby="more-title">
-      <h2 id="more-title">Also built</h2>
+      <h2 id="more-title" data-split>
+        Also built
+      </h2>
 
-      <p className="label mono">Smaller projects</p>
+      <p className="label mono" data-rise>Smaller projects</p>
       <div className="body">
-        <ul className="olist">
+        <ul className="olist" data-stagger>
           {moreProjects.map((p) => (
             <li key={p.name}>
               <a href={p.href} target="_blank" rel="noopener noreferrer" data-cursor="Open ↗">
-                <strong>{p.name}</strong>
+                <strong>
+                  <span>{p.name}</span>
+                </strong>
                 <span>{p.what}</span>
                 <em aria-hidden="true">↗</em>
               </a>
@@ -20,8 +24,8 @@ export default function More() {
         </ul>
       </div>
 
-      <p className="label mono">Education</p>
-      <div className="body edu">
+      <p className="label mono" data-rise>Education</p>
+      <div className="body edu" data-stagger>
         <div>
           <strong>MCA</strong>
           <span>RCPET&apos;s IMRD, Shirpur. Data structures, databases, software engineering and cloud computing.</span>
@@ -34,8 +38,8 @@ export default function More() {
         </div>
       </div>
 
-      <p className="label mono">What I work with</p>
-      <dl className="body stack">
+      <p className="label mono" data-rise>What I work with</p>
+      <dl className="body stack" data-stagger>
         {stack.map((s) => (
           <div key={s.k}>
             <dt>{s.k}</dt>

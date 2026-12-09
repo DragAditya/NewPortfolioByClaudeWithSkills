@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { CODE_LINES } from "@/lib/code-lines";
 import { person } from "@/lib/content";
-import { reducedMotion } from "@/lib/motion";
+import { finePointer, reducedMotion } from "@/lib/motion";
+
+gsap.registerPlugin(ScrollTrigger);
 
 /**
  * The hero background is real source code from Aditya's projects, set as a
@@ -14,8 +18,67 @@ import { reducedMotion } from "@/lib/motion";
  * Each frame only composites them through soft masks, so the cost per frame
  * is a handful of drawImage calls, not thousands of fillText calls.
  */
+/** Splits a sentence into words that can each slide up out of a mask. */
+function Words({ text, className }: { text: string; className?: string }) {
+  return (
+    <>
+      {text.split(" ").map((w, i) => (
+        <span key={i}>
+          <span className={`w ${className ?? ""}`}>
+            <span>{w}</span>
+          </span>{" "}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export default function Hero() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const sec = useRef<HTMLElement>(null);
+
+  // The words rise in after the scan, the page gets depth as you scroll away,
+  // and the code layer shifts a little against the pointer.
+  useEffect(() => {
+    const el = sec.current;
+    const canvas = ref.current;
+    if (!el || !canvas || reducedMotion()) return;
+    const ctx = gsap.context(() => {
+      gsap.set(el.querySelectorAll(".w > span, [data-hero-in]"), { yPercent: 110 });
+      const tl = gsap.timeline({ delay: 0.9, defaults: { ease: "power4.out" } });
+      tl.to(el.querySelectorAll("[data-hero-in]"), { yPercent: 0, duration: 1, stagger: 0.08 })
+        .to(el.querySelectorAll(".w > span"), { yPercent: 0, duration: 1.1, stagger: 0.035 }, 0.1);
+
+      gsap.to(canvas, {
+        yPercent: 22,
+        opacity: 0.25,
+        ease: "none",
+        scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true },
+      });
+      gsap.to(el.querySelector("h1"), {
+        y: -120,
+        ease: "none",
+        scrollTrigger: { trigger: el, start: "top top", end: "bottom top", scrub: true },
+      });
+    }, el);
+
+    let off = () => {};
+    if (finePointer()) {
+      const wrap = el.querySelector<HTMLElement>(".code")!;
+      const qx = gsap.quickTo(wrap, "x", { duration: 1.4, ease: "power3.out" });
+      const qy = gsap.quickTo(wrap, "y", { duration: 1.4, ease: "power3.out" });
+      const move = (e: PointerEvent) => {
+        qx((e.clientX / window.innerWidth - 0.5) * -18);
+        qy((e.clientY / window.innerHeight - 0.5) * -12);
+      };
+      el.addEventListener("pointermove", move, { passive: true });
+      off = () => el.removeEventListener("pointermove", move);
+    }
+    return () => {
+      off();
+      ctx.revert();
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -36,6 +99,13 @@ export default function Hero() {
     const base = document.createElement("canvas");
     const bctx = base.getContext("2d")!;
     let frameNo = 0;
+    // Grid metrics and the name's box, set in build().
+    let fs = 11;
+    let cw = 6.6;
+    let lh = 12.5;
+    let gx0 = 34;
+    let gy0 = 150;
+    let nameBox: [number, number, number, number] = [0, 0, 0, 0];
     const sctx = scratch.getContext("2d")!;
     const style = getComputedStyle(document.body);
     const mono = style.getPropertyValue("--font-geist-mono").trim() || "monospace";
@@ -82,11 +152,16 @@ export default function Hero() {
       [blue, bx] = layer();
 
       const small = W < 700;
-      const fs = small ? 9 : 11;
-      const cw = fs * 0.6;
-      const lh = fs * 1.14;
+      fs = small ? 9 : 11;
+      cw = fs * 0.6;
+      lh = fs * 1.14;
       const x0 = small ? 22 : 34;
       const y0 = small ? 110 : 150;
+      gx0 = x0;
+      gy0 = y0;
+      mx.font = `900 ${size}px ${sans}`;
+      const nw = mx.measureText("ADITYA").width;
+      nameBox = [W / 2 - nw / 2 - (W < 700 ? 0 : 10), H * 0.44 - size * 0.42, nw, size * 0.84];
       let li = 0;
       let row = 0;
       for (let y = y0; y < H; y += lh, row++) {
@@ -130,7 +205,19 @@ export default function Hero() {
     const ripples: { x: number; y: number; t: number }[] = [];
     let px = -9999;
     let py = -9999;
-    let lastMove = 0;
+    let lastMove = -9999;
+    let ghostX = -9999;
+    let ghostY = -9999;
+    const flicks: { x: number; y: number; life: number }[] = [];
+    type Agent = { row: number; x: number; len: number; speed: number };
+    const agents: Agent[] = [];
+    const spawn = (a: Agent, anywhere: boolean) => {
+      const rows = Math.max(1, Math.floor((H - gy0) / lh));
+      a.row = Math.floor(Math.random() * rows);
+      a.len = 12 + Math.floor(Math.random() * 30);
+      a.speed = cw * (14 + Math.random() * 22);
+      a.x = anywhere ? Math.random() * W : -Math.random() * W * 0.3;
+    };
 
     // Light a layer through a soft mask, but only inside the rectangle that
     // can change, so each frame touches as few pixels as possible.
@@ -153,12 +240,22 @@ export default function Hero() {
       target.drawImage(scratch, x0, y0, w, h, x0, y0, w, h);
     };
 
-    const blob = (x: CanvasRenderingContext2D, cx: number, cy: number, r: number, a: number) => {
-      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-      g.addColorStop(0, `rgba(255,255,255,${a})`);
+    // One soft dot, drawn once and then stamped: far cheaper than building
+    // a new radial gradient for every point of the trail.
+    const sprite = document.createElement("canvas");
+    sprite.width = sprite.height = 128;
+    {
+      const sx = sprite.getContext("2d")!;
+      const g = sx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(255,255,255,1)");
       g.addColorStop(1, "rgba(255,255,255,0)");
-      x.fillStyle = g;
-      x.fillRect(cx - r, cy - r, r * 2, r * 2);
+      sx.fillStyle = g;
+      sx.fillRect(0, 0, 128, 128);
+    }
+    const blob = (x: CanvasRenderingContext2D, cx: number, cy: number, r: number, a: number) => {
+      x.globalAlpha = Math.max(0, Math.min(1, a));
+      x.drawImage(sprite, cx - r, cy - r, r * 2, r * 2);
+      x.globalAlpha = 1;
     };
 
     let raf = 0;
@@ -166,12 +263,38 @@ export default function Hero() {
     let t0 = performance.now();
     let prev = t0;
 
+    // Everything lit in one frame is gathered per layer and composited in a
+    // single pass, so each frame costs a handful of canvas copies, not dozens.
+    type Job = { r: [number, number, number, number]; draw: (x: CanvasRenderingContext2D) => void };
+    const litQ: Job[] = [];
+    const blueQ: Job[] = [];
+    const queue = (q: Job[], r: [number, number, number, number], draw: (x: CanvasRenderingContext2D) => void) => {
+      q.push({ r, draw });
+    };
+    const flush = (layerCanvas: HTMLCanvasElement, q: Job[]) => {
+      if (!q.length) return;
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const j of q) {
+        x0 = Math.min(x0, j.r[0]);
+        y0 = Math.min(y0, j.r[1]);
+        x1 = Math.max(x1, j.r[0] + j.r[2]);
+        y1 = Math.max(y1, j.r[1] + j.r[3]);
+      }
+      const jobs = q.splice(0);
+      mask(layerCanvas, [x0, y0, x1 - x0, y1 - y0], (x) => jobs.forEach((j) => j.draw(x)));
+    };
+
     const frame = (now: number) => {
       raf = 0;
       const t = (now - t0) / 1000;
       const dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
       prev = now;
-      if (frameNo++ % 4 === 0) {
+      const intro = still ? 1 : Math.min(1, t / 1.5);
+      const scanY = H * (intro < 1 ? 1 - Math.pow(1 - intro, 3) : 1);
+      if (frameNo++ % 4 === 0 || intro < 1) {
         // Slow drifting light over the code.
         const glows = [
           [W * 0.16 + Math.sin(t * 0.21) * W * 0.06, H * 0.8 + Math.cos(t * 0.17) * 40, W * 0.2],
@@ -180,13 +303,90 @@ export default function Hero() {
         ];
         bctx.setTransform(1, 0, 0, 1, 0, 0);
         bctx.clearRect(0, 0, base.width, base.height);
-        bctx.drawImage(dim, 0, 0);
+        const sy = Math.round(scanY * dpr);
+        if (sy > 0) bctx.drawImage(dim, 0, 0, dim.width, Math.min(sy, dim.height), 0, 0, dim.width, Math.min(sy, dim.height));
         for (const [gx, gy, gr] of glows) mask(lit, [gx - gr, gy - gr, gr * 2, gr * 2], (x) => blob(x, gx, gy, gr, 0.32), bctx);
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = "copy";
       ctx.drawImage(base, 0, 0);
       ctx.globalCompositeOperation = "source-over";
+
+      // The opening scan: a blue line runs down and leaves the code behind it.
+      if (intro < 1) {
+        queue(blueQ, [0, scanY - 90, W, 100], (x) => {
+          const g = x.createLinearGradient(0, scanY - 90, 0, scanY + 10);
+          g.addColorStop(0, "rgba(255,255,255,0)");
+          g.addColorStop(0.9, "rgba(255,255,255,1)");
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          x.fillStyle = g;
+          x.fillRect(0, scanY - 90, W, 100);
+        });
+      }
+
+      if (!still && intro >= 1) {
+        // A few cursors keep typing through the code on their own.
+        for (const a of agents) {
+          a.x += a.speed * dt;
+          if (a.x - a.len * cw > W) spawn(a, false);
+          const y = gy0 + a.row * lh;
+          const x1 = a.x - a.len * cw;
+          queue(litQ, [x1, y, a.len * cw + cw, lh], (x) => {
+            const g = x.createLinearGradient(x1, 0, a.x, 0);
+            g.addColorStop(0, "rgba(255,255,255,0)");
+            g.addColorStop(1, "rgba(255,255,255,0.95)");
+            x.fillStyle = g;
+            x.fillRect(x1, y, a.len * cw, lh);
+          });
+          if (Math.floor(t * 2.4 + a.row) % 2 === 0) queue(blueQ, [a.x, y, cw, lh], (x) => {
+            x.fillStyle = "#fff";
+            x.fillRect(a.x, y, cw, lh);
+          });
+        }
+
+        // Every few seconds a shine slides across the name.
+        const cycle = (t % 7) / 1.3;
+        if (cycle < 1) {
+          const [nx, ny, nw, nh] = nameBox;
+          const bx = nx - nh + (nw + nh * 2) * cycle;
+          queue(blueQ, [nx - 10, ny - 10, nw + 20, nh + 20], (x) => {
+            const g = x.createLinearGradient(bx - 120, ny + nh, bx + 120, ny);
+            g.addColorStop(0, "rgba(255,255,255,0)");
+            g.addColorStop(0.5, "rgba(255,255,255,0.9)");
+            g.addColorStop(1, "rgba(255,255,255,0)");
+            x.fillStyle = g;
+            x.fillRect(nx - 10, ny - 10, nw + 20, nh + 20);
+          });
+        }
+
+        // Single characters in the name flicker blue now and then.
+        if (Math.random() < dt * 9) {
+          const [nx, ny, nw, nh] = nameBox;
+          flicks.push({ x: nx + Math.random() * nw, y: ny + Math.random() * nh, life: 0.16 });
+        }
+        for (const f of flicks) f.life -= dt;
+        while (flicks.length && flicks[0].life <= 0) flicks.shift();
+        for (const f of flicks) {
+          const cx = gx0 + Math.floor((f.x - gx0) / cw) * cw;
+          const cy = gy0 + Math.floor((f.y - gy0) / lh) * lh;
+          queue(blueQ, [cx, cy, cw, lh], (x) => {
+            x.fillStyle = "#fff";
+            x.fillRect(cx, cy, cw, lh);
+          });
+        }
+
+        // When nobody is moving the pointer, a ghost cursor drifts by itself.
+        if (now - lastMove > 2600) {
+          const gx = W * (0.5 + 0.36 * Math.sin(t * 0.33));
+          const gy = H * (0.46 + 0.24 * Math.sin(t * 0.51 + 1.2));
+          if (Math.hypot(gx - ghostX, gy - ghostY) > 16) {
+            trail.push({ x: gx, y: gy, life: 0.6 });
+            if (trail.length > 48) trail.shift();
+            ghostX = gx;
+            ghostY = gy;
+          }
+        }
+      }
 
       // Cursor trail and ripples, in blue.
       for (const p of trail) p.life -= dt * 1.3;
@@ -205,12 +405,12 @@ export default function Hero() {
           maxY = Math.max(maxY, p.y);
         }
         const pad = 64;
-        mask(blue, [minX - pad, minY - pad, maxX - minX + pad * 2, maxY - minY + pad * 2], (x) => {
+        queue(blueQ, [minX - pad, minY - pad, maxX - minX + pad * 2, maxY - minY + pad * 2], (x) => {
           for (const p of trail) blob(x, p.x, p.y, 16 + 46 * p.life, Math.min(1, p.life * 1.4));
         });
       }
       if (ripples.length) {
-        mask(blue, [0, 0, W, H], (x) => {
+        queue(blueQ, [0, 0, W, H], (x) => {
           for (const r of ripples) {
             const rad = r.t * Math.max(W, H) * 0.5;
             x.lineWidth = 16;
@@ -221,6 +421,8 @@ export default function Hero() {
           }
         });
       }
+      flush(lit, litQ);
+      flush(blue, blueQ);
       if (visible && !still) raf = requestAnimationFrame(frame);
     };
 
@@ -230,9 +432,9 @@ export default function Hero() {
 
     const onMove = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
-      if (y < 0 || y > r.height) return;
+      const x = ((e.clientX - r.left) * W) / r.width;
+      const y = ((e.clientY - r.top) * H) / r.height;
+      if (y < 0 || y > H) return;
       const now = performance.now();
       const dist = Math.hypot(x - px, y - py);
       if (dist > 6 || now - lastMove > 40) {
@@ -246,7 +448,7 @@ export default function Hero() {
     };
     const onDown = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
-      ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, t: 0 });
+      ripples.push({ x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height, t: 0 });
       if (still) frame(performance.now());
     };
 
@@ -272,10 +474,17 @@ export default function Hero() {
     (document.fonts?.ready ?? Promise.resolve()).then(() => {
       if (cancelled) return;
       build();
+      agents.length = 0;
+      const count = W < 700 ? 3 : 5;
+      for (let i = 0; i < count; i++) {
+        const a: Agent = { row: 0, x: 0, len: 0, speed: 0 };
+        spawn(a, true);
+        agents.push(a);
+      }
       t0 = performance.now();
       frame(t0);
       io.observe(canvas);
-      const section = canvas.parentElement!;
+      const section = canvas.closest("section")!;
       section.addEventListener("pointermove", onMove, { passive: true });
       section.addEventListener("pointerdown", onDown);
       window.addEventListener("resize", onResize);
@@ -286,7 +495,7 @@ export default function Hero() {
       cancelled = true;
       cancelAnimationFrame(raf);
       io.disconnect();
-      const section = canvas.parentElement;
+      const section = canvas.closest("section");
       section?.removeEventListener("pointermove", onMove);
       section?.removeEventListener("pointerdown", onDown);
       window.removeEventListener("resize", onResize);
@@ -295,24 +504,38 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="hero" id="intro" data-cursor="Click for a ripple">
-      <canvas ref={ref} aria-hidden="true" />
+    <section className="hero" id="intro" ref={sec} data-cursor="Click for a ripple">
+      <div className="code" aria-hidden="true">
+        <canvas ref={ref} />
+      </div>
       <p className="src mono">
-        <span className="dotmark" aria-hidden="true" />
-        Background: real source code from my own projects
+        <span className="mask">
+          <span data-hero-in>
+            <span className="dotmark" aria-hidden="true" />
+            Background: real source code from my own projects
+          </span>
+        </span>
       </p>
       <h1>
         <span className="who mono">
-          <span className="dotmark" aria-hidden="true" />
-          {person.name} · {person.status}
+          <span className="mask">
+            <span data-hero-in>
+              <span className="dotmark pulse" aria-hidden="true" />
+              {person.name} · {person.status}
+            </span>
+          </span>
         </span>
-        I build desktop apps, real-time tools and full-stack products, <span className="muted">and I ship them.</span>
+        <Words text="I build desktop apps, real-time tools and full-stack products," /> <Words text="and I ship them." className="muted" />
       </h1>
-      <p className="hint mono" aria-hidden="true">
-        Move to light it up · click to ripple
-        <br />
-        Scroll ↓
-      </p>
+      <div className="hint mono" aria-hidden="true">
+        <span className="mask">
+          <span data-hero-in>Move to light it up · click to ripple</span>
+        </span>
+        <span className="mask">
+          <span data-hero-in>Scroll</span>
+        </span>
+        <span className="drop" />
+      </div>
     </section>
   );
 }

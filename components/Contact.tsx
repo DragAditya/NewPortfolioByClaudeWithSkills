@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { person } from "@/lib/content";
 import { reducedMotion } from "@/lib/motion";
+import { getLenis } from "@/lib/scroll";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -49,10 +50,12 @@ export default function Contact() {
     };
   }, []);
 
-  // Water lines you can push with the pointer.
+  // Water lines: they swell on their own, part around the pointer, and
+  // every movement or click sends a ripple across them.
   useEffect(() => {
     const canvas = waves.current;
-    if (!canvas) return;
+    const sec = section.current;
+    if (!canvas || !sec) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const still = reducedMotion();
@@ -60,42 +63,73 @@ export default function Contact() {
     let H = 0;
     let dpr = 1;
     let mx = -9999;
-    let my = 125;
-    let amp = 0;
-    let ampTarget = 0;
-    let t = 0;
+    let my = -9999;
+    let near = 0;
+    let nearTarget = 0;
+    let swell = 0;
     let raf = 0;
     let visible = false;
+    let lastRipple = 0;
+    const t0 = performance.now();
+    let prev = t0;
+    const ripples: { x: number; y: number; age: number; power: number }[] = [];
 
     const size = () => {
       const r = canvas.getBoundingClientRect();
       W = r.width;
       H = r.height;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
     };
-    const draw = () => {
+
+    const LINES = 15;
+    const draw = (now: number) => {
       raf = 0;
-      t += 0.016;
-      amp += (ampTarget - amp) * 0.08;
+      const t = still ? 0 : (now - t0) / 1000;
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      near += (nearTarget - near) * (1 - Math.pow(0.01, dt));
+      const v = Math.min(1, Math.abs(getLenis()?.velocity ?? 0) / 40);
+      swell += (v - swell) * (1 - Math.pow(0.05, dt));
+      for (const r of ripples) r.age += dt;
+      while (ripples.length && ripples[0].age > 3) ripples.shift();
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       ctx.strokeStyle = "#F5F2EC";
-      ctx.lineWidth = 1.25;
-      const lines = 17;
-      const gap = (H - 40) / lines;
-      for (let k = 0; k < lines; k++) {
-        const base = 26 + k * gap;
-        ctx.globalAlpha = 0.9 - k * 0.035;
+      const gap = (H - 50) / (LINES - 1);
+      const step = W < 700 ? 8 : 6;
+      for (let k = 0; k < LINES; k++) {
+        const base = 25 + k * gap;
+        const depth = k / (LINES - 1);
+        const amp = (5 + depth * 9) * (1 + swell * 1.6);
+        ctx.globalAlpha = 0.35 + depth * 0.55;
+        ctx.lineWidth = 0.9 + depth * 0.7;
         ctx.beginPath();
-        for (let X = 0; X <= W; X += 4) {
-          const d = X - mx;
-          const dy = base - my;
-          const env = Math.exp(-(d * d) / 36000 - (dy * dy) / 9000) * amp;
-          const idle = still ? 0 : Math.sin(X / 140 + t * 0.8 + k * 0.4) * 1.6;
-          const y = base + env * (30 * Math.sin(d / 34 - k * 0.55 - t * 4) + 16) + idle;
-          if (X === 0) ctx.moveTo(X, y);
+        for (let X = -step; X <= W + step; X += step) {
+          let y =
+            base +
+            amp * (0.62 * Math.sin(X * 0.0062 + t * 0.9 + k * 0.55) + 0.38 * Math.sin(X * 0.0141 - t * 1.35 + k * 1.3)) +
+            3 * Math.sin(X * 0.031 + t * 2.1 + k * 2.1) * depth;
+          // Lines part around the pointer, like water pushed aside.
+          if (near > 0.01) {
+            const dx = X - mx;
+            const dy = base - my;
+            const fall = Math.exp(-(dx * dx) / 22000 - (dy * dy) / 5200);
+            y += Math.sign(dy || 1) * 26 * fall * near;
+          }
+          for (const r of ripples) {
+            const dx = X - r.x;
+            const dy = base - r.y;
+            const d = Math.sqrt(dx * dx + dy * dy);
+            const front = r.age * 320;
+            const band = d - front;
+            if (band > -160 && band < 40) {
+              y += r.power * 14 * Math.sin(band * 0.06) * Math.exp(-r.age * 1.4) * Math.exp(-(band * band) / 6000);
+            }
+          }
+          if (X === -step) ctx.moveTo(X, y);
           else ctx.lineTo(X, y);
         }
         ctx.stroke();
@@ -103,18 +137,35 @@ export default function Contact() {
       ctx.globalAlpha = 1;
       if (visible && !still) raf = requestAnimationFrame(draw);
     };
-    const onMove = (e: PointerEvent) => {
+
+    const local = (e: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
-      mx = e.clientX - r.left;
-      my = e.clientY - r.top;
-      ampTarget = my > -40 && my < H + 40 ? 1 : 0;
-      if (still) draw();
+      return [e.clientX - r.left, e.clientY - r.top] as const;
+    };
+    const onMove = (e: PointerEvent) => {
+      const [x, y] = local(e);
+      const speed = Math.hypot(x - mx, y - my);
+      mx = x;
+      my = y;
+      nearTarget = y > -60 && y < H + 60 ? 1 : 0;
+      const now = performance.now();
+      if (nearTarget && speed > 18 && now - lastRipple > 140) {
+        ripples.push({ x, y, age: 0, power: Math.min(1, speed / 90) });
+        lastRipple = now;
+        if (ripples.length > 12) ripples.shift();
+      }
+      if (still) draw(now);
+    };
+    const onDown = (e: PointerEvent) => {
+      const [x, y] = local(e);
+      if (y < -60 || y > H + 60) return;
+      ripples.push({ x, y, age: 0, power: 1.6 });
     };
     const onLeave = () => {
-      ampTarget = 0;
+      nearTarget = 0;
     };
     size();
-    draw();
+    draw(performance.now());
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       if (visible && !raf) raf = requestAnimationFrame(draw);
@@ -122,36 +173,56 @@ export default function Contact() {
     io.observe(canvas);
     const ro = new ResizeObserver(() => {
       size();
-      draw();
+      draw(performance.now());
     });
     ro.observe(canvas);
-    const sec = section.current!;
     sec.addEventListener("pointermove", onMove, { passive: true });
+    sec.addEventListener("pointerdown", onDown);
     sec.addEventListener("pointerleave", onLeave);
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
       sec.removeEventListener("pointermove", onMove);
+      sec.removeEventListener("pointerdown", onDown);
       sec.removeEventListener("pointerleave", onLeave);
     };
   }, []);
+
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(person.email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   return (
     <section className="contact" id="contact" ref={section} aria-labelledby="contact-title">
       <div className="flood" ref={flood} aria-hidden="true" />
       <canvas ref={waves} aria-hidden="true" data-cursor="Make a wave" />
       <div className="inner">
-        <p className="kick mono">{person.status}</p>
-        <h2 id="contact-title">
-          Got a role
-          <br />
-          that fits?
+        <p className="kick mono" data-rise>
+          {person.status}
+        </p>
+        <h2 id="contact-title" data-split>
+          Got a role that fits?
         </h2>
-        <a className="mail" href={`mailto:${person.email}`} data-cursor="Write to me">
-          {person.email}
-        </a>
-        <div className="clinks">
+        <div className="mailrow" data-rise>
+          <a className="mail" href={`mailto:${person.email}`} data-cursor="Write to me">
+            <span>{person.email}</span>
+          </a>
+          <button type="button" className="copy mono" onClick={copy} data-magnetic data-cursor="Copy the address">
+            {copied ? "Copied" : "Copy"}
+          </button>
+          <span className="sr-only" aria-live="polite">
+            {copied ? "Email address copied" : ""}
+          </span>
+        </div>
+        <div className="clinks" data-rise>
           <a href={person.linkedin} target="_blank" rel="noopener noreferrer">
             LinkedIn <span aria-hidden="true">↗</span>
           </a>
