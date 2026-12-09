@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { person } from "@/lib/content";
-import { lowPower, reducedMotion, scrolling } from "@/lib/motion";
+import { lowPower, reducedMotion } from "@/lib/motion";
 import { getLenis } from "@/lib/scroll";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -382,11 +382,6 @@ export default function Contact() {
 
     const draw = (now: number) => {
       raf = 0;
-      if (lite && !still && scrolling()) {
-        prev = now;
-        if (visible) raf = requestAnimationFrame(draw);
-        return;
-      }
       t = still ? 0 : (now - t0) / 1000;
       const dt = Math.min(0.05, (now - prev) / 1000);
       prev = now;

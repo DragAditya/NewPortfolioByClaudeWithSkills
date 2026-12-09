@@ -138,10 +138,6 @@ export default function Hero() {
     let W = 0;
     let H = 0;
     let dpr = 1;
-    let tick = 0;
-    let swipeMs = 0;
-    let swipeN = 0;
-    let holdOnScroll = false;
     // The headline words share the sweep: each word knows its offset in the
     // hero, and --b moves the light band across all of them at once.
     const heroEl = canvas.closest("section")!;
@@ -429,23 +425,6 @@ export default function Hero() {
 
     const frame = (now: number) => {
       raf = 0;
-      // On phones the field keeps moving while a finger moves the page, as
-      // long as the phone keeps up. It times its own frames during swipes:
-      // if they run slow, it holds still while scrolling from then on, so
-      // the scroll itself always stays smooth.
-      const gap = now - tick;
-      tick = now;
-      if (lite && !still && now - t0 > 1300 && scrolling()) {
-        if (!holdOnScroll && gap < 200) {
-          swipeMs = swipeN ? swipeMs * 0.75 + gap * 0.25 : gap;
-          if (++swipeN > 6 && swipeMs > 24) holdOnScroll = true;
-        }
-        if (holdOnScroll) {
-          prev = now;
-          if (visible) raf = requestAnimationFrame(frame);
-          return;
-        }
-      }
       const t = (now - t0) / 1000;
       const dt = Math.min(0.05, Math.max(0, (now - prev) / 1000));
       prev = now;
@@ -461,7 +440,9 @@ export default function Hero() {
       const printed = tp >= 1 ? rows : Math.floor((1 - (1 - tp) * (1 - tp)) * rows);
       const scanY = tp >= 1 ? H : gy0 + printed * lh;
       if (!nameBaked && tn >= 1) bakeName();
-      if (frameNo++ % (lite ? 8 : 4) === 0 || intro < 1) {
+      // The slow glows are redrawn every few frames only; on phones even less
+      // often while a finger is moving the page. Everything else keeps moving.
+      if (frameNo++ % (lite ? (scrolling() ? 16 : 8) : 4) === 0 || intro < 1) {
         // Slow drifting light over the code.
         const glows = [
           [W * 0.16 + Math.sin(t * 0.21) * W * 0.06, H * 0.8 + Math.cos(t * 0.17) * 40, W * 0.2],

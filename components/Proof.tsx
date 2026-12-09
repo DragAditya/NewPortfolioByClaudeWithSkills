@@ -439,11 +439,6 @@ export default function Proof() {
         const t = (now - t0) / 1000;
         const dt = Math.min(0.05, (now - prev) / 1000);
         prev = now;
-        if (lite && !still && scrolling() && !gsap.isTweening(motion)) {
-          prev = now;
-          if (visible) raf = requestAnimationFrame(render);
-          return;
-        }
         const p = motion.p;
         if (!still && dprCap > 1.25 && dt > 0) {
           frames++;
